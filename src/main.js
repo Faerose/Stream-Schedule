@@ -50,8 +50,21 @@ function checkForUpdates(manual) {
   autoUpdater.checkForUpdates().catch(() => {});
 }
 
+const send = (action) => { const w = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0]; if (w) w.webContents.send('menu', action); };
 function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: 'File', submenu: [
+      { label: 'Export PNG…', accelerator: 'CmdOrCtrl+E', click: () => send('export') },
+      { type: 'separator' },
+      { role: 'quit' }
+    ] },
+    { label: 'Backgrounds', submenu: [
+      { label: 'Upload Canvas Background…', click: () => send('bg-upload') },
+      { label: 'Clear Canvas Background', click: () => send('bg-clear') },
+      { type: 'separator' },
+      { label: 'Upload Background for Selected Day…', click: () => send('day-upload') },
+      { label: 'Clear Background of Selected Day', click: () => send('day-clear') }
+    ] },
     { label: 'Help', submenu: [
       { label: 'Check for Updates…', click: () => checkForUpdates(true) },
       { type: 'separator' },

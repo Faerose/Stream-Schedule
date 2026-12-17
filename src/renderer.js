@@ -154,8 +154,6 @@ on('stageSize', 'change', () => { const [w, h] = $('stageSize').value.split('x')
 on('bgColor', 'input', () => S.bgColor = $('bgColor').value);
 on('bgFit', 'change', () => S.bgFit = $('bgFit').value);
 on('dFit', 'change', () => sel().bgFit = $('dFit').value);
-$('bgUpload').onclick = () => pickImage(v => S.bgImage = v);
-$('bgClear').onclick = () => { S.bgImage = null; draw(); save(); };
 on('font', 'change', () => S.font = $('font').value || 'Segoe UI');
 on('fontSize', 'input', () => S.size = +$('fontSize').value || 40);
 on('fontColor', 'input', () => S.color = $('fontColor').value);
@@ -185,10 +183,18 @@ $('sameColor').onclick = () => {
   S.days.forEach(o => { o.boxColor = d.boxColor; o.opacity = d.opacity; });
   draw(); save();
 };
-$('dBgUpload').onclick = () => pickImage(v => sel().bgImage = v);
-$('dBgClear').onclick = () => { sel().bgImage = null; draw(); save(); };
 $('dReset').onclick = () => { const d = sel(); d.font = d.size = d.color = d.tFont = d.tSize = d.tColor = null; refreshPanel(); draw(); save(); };
-$('export').onclick = async () => {
+window.api.onMenu(action => {
+  if (action === 'export') return doExport();
+  if (action === 'bg-upload') return pickImage(v => S.bgImage = v);
+  if (action === 'bg-clear') { S.bgImage = null; draw(); save(); return; }
+  const d = sel();
+  if (!d) { alert('Click a day (or the header) on the canvas first.'); return; }
+  if (action === 'day-upload') pickImage(v => d.bgImage = v);
+  if (action === 'day-clear') { d.bgImage = null; draw(); save(); }
+});
+$('export').onclick = doExport;
+async function doExport() {
   draw();
   const p = await window.api.savePng(canvas.toDataURL('image/png'));
   if (p) alert('Saved to ' + p);
