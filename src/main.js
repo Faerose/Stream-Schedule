@@ -7,7 +7,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 1000, minHeight: 650,
     title: 'Stream Schedule',
-    icon: path.join(__dirname, '..', 'build', 'icon.png'),
+    icon: path.join(__dirname, '..', 'build', 'icon.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true, nodeIntegration: false
@@ -39,6 +39,7 @@ ipcMain.handle('save-png', async (e, dataUrl) => {
   return filePath;
 });
 
+app.setAppUserModelId('com.faerose.streamschedule');
 app.whenReady().then(() => {
   createWindow();
   if (app.isPackaged) {

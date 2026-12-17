@@ -1,7 +1,7 @@
 {
   "name": "stream-schedule",
   "productName": "Stream Schedule",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "description": "Design a weekly stream schedule graphic and export it to PNG.",
   "main": "src/main.js",
   "author": "Fae",
@@ -21,6 +21,7 @@
     "files": [
       "src/**/*",
       "build/icon.png",
+      "build/icon.ico",
       "package.json"
     ],
     "directories": {
@@ -35,13 +36,17 @@
           ]
         }
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "shortcutName": "Stream Schedule"
     },
     "publish": [
       {
