@@ -26,7 +26,7 @@ ipcMain.handle('list-fonts', async () => {
   } catch (e) { return { fonts: [], error: String(e && e.message || e) }; }
 });
 
-ipcMain.handle('pick-image', async (e) => {
+ipcMain.handle('pick-image', async (e, askAll) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
     title: 'Choose an image',
@@ -35,7 +35,16 @@ ipcMain.handle('pick-image', async (e) => {
   });
   if (canceled || !filePaths.length) return null;
   const ext = path.extname(filePaths[0]).slice(1).toLowerCase().replace('jpg', 'jpeg');
-  return `data:image/${ext};base64,` + fs.readFileSync(filePaths[0]).toString('base64');
+  const data = `data:image/${ext};base64,` + fs.readFileSync(filePaths[0]).toString('base64');
+  let all = false;
+  if (askAll) {
+    const r = await dialog.showMessageBox(win, {
+      type: 'question', buttons: ['Yes, use it for all days', 'No, just this one'], defaultId: 1, cancelId: 1,
+      title: 'Day background', message: 'Use this same graphic for each of the days?'
+    });
+    all = r.response === 0;
+  }
+  return { data, all };
 });
 
 ipcMain.handle('save-png', async (e, dataUrl) => {

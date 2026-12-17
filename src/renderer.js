@@ -122,9 +122,9 @@ function startDrag(e, d, corner) {
 
 // ---- controls ----
 let pickTarget = null;
-async function pickImage(cb) {
-  const data = await window.api.pickImage();
-  if (data) { cb(data); draw(); save(); }
+async function pickImage(cb, askAll) {
+  const r = await window.api.pickImage(askAll);
+  if (r) { cb(r.data, r.all); draw(); save(); }
 }
 $('fileInput').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f || !pickTarget) return;
@@ -193,7 +193,7 @@ window.api.onMenu(action => {
   if (action === 'bg-clear') { S.bgImage = null; draw(); save(); return; }
   const d = sel();
   if (!d) { alert('Click a day (or the header) on the canvas first.'); return; }
-  if (action === 'day-upload') pickImage(v => d.bgImage = v);
+  if (action === 'day-upload') pickImage((v, all) => { if (all) S.days.forEach(o => o.bgImage = v); else d.bgImage = v; }, !d.isHeader && d.id !== 'header');
   if (action === 'day-clear') { d.bgImage = null; draw(); save(); }
 });
 $('export').onclick = doExport;
