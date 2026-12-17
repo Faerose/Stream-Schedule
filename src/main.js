@@ -15,7 +15,6 @@ function createWindow() {
   });
   win.webContents.session.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'local-fonts'));
   win.webContents.session.setPermissionCheckHandler((wc, perm) => perm === 'local-fonts');
-  Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, 'index.html'));
 }
 
@@ -40,12 +39,48 @@ ipcMain.handle('save-png', async (e, dataUrl) => {
 });
 
 app.setAppUserModelId('com.faerose.streamschedule');
+let manualCheck = false;
+function checkForUpdates(manual) {
+  const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+  if (!app.isPackaged) {
+    if (manual) dialog.showMessageBox(win, { type: 'info', message: 'Updates only work in the installed version of Stream Schedule.' });
+    return;
+  }
+  manualCheck = manual;
+  autoUpdater.checkForUpdates().catch(() => {});
+}
+
+function buildMenu() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: 'Help', submenu: [
+      { label: 'Check for Updates…', click: () => checkForUpdates(true) },
+      { type: 'separator' },
+      { label: 'About Stream Schedule', click: () => dialog.showMessageBox(BrowserWindow.getFocusedWindow(), {
+          type: 'info', title: 'About', message: 'Stream Schedule', detail: `Version ${app.getVersion()}` }) }
+    ] }
+  ]));
+}
+
+app.setAppUserModelId('com.faerose.streamschedule');
 app.whenReady().then(() => {
   createWindow();
+  buildMenu();
   if (app.isPackaged) {
-    autoUpdater.on('error', () => {});
+    const win = () => BrowserWindow.getAllWindows()[0];
+    autoUpdater.on('error', (err) => {
+      if (manualCheck) dialog.showMessageBox(win(), { type: 'error', message: 'Could not check for updates.', detail: String(err && err.message || err) });
+      manualCheck = false;
+    });
+    autoUpdater.on('update-available', (info) => {
+      if (manualCheck) dialog.showMessageBox(win(), { type: 'info', message: `Version ${info.version} is available.`, detail: 'It is downloading now. You will be asked to restart when it is ready.' });
+    });
+    autoUpdater.on('update-not-available', () => {
+      if (manualCheck) dialog.showMessageBox(win(), { type: 'info', message: 'You are up to date.', detail: `Stream Schedule ${app.getVersion()} is the latest version.` });
+      manualCheck = false;
+    });
     autoUpdater.on('update-downloaded', async (info) => {
-      const { response } = await dialog.showMessageBox({
+      manualCheck = false;
+      const { response } = await dialog.showMessageBox(win(), {
         type: 'info', buttons: ['Restart now', 'Later'], defaultId: 0,
         title: 'Update ready',
         message: `Stream Schedule ${info.version} has been downloaded.`,
@@ -53,7 +88,7 @@ app.whenReady().then(() => {
       });
       if (response === 0) autoUpdater.quitAndInstall();
     });
-    autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+    checkForUpdates(false);
   }
 });
 app.on('window-all-closed', () => app.quit());
