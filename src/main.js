@@ -26,6 +26,18 @@ ipcMain.handle('list-fonts', async () => {
   } catch (e) { return { fonts: [], error: String(e && e.message || e) }; }
 });
 
+ipcMain.handle('pick-image', async (e) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: 'Choose an image',
+    properties: ['openFile'],
+    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'] }]
+  });
+  if (canceled || !filePaths.length) return null;
+  const ext = path.extname(filePaths[0]).slice(1).toLowerCase().replace('jpg', 'jpeg');
+  return `data:image/${ext};base64,` + fs.readFileSync(filePaths[0]).toString('base64');
+});
+
 ipcMain.handle('save-png', async (e, dataUrl) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
@@ -47,7 +59,9 @@ function checkForUpdates(manual) {
     return;
   }
   manualCheck = manual;
-  autoUpdater.checkForUpdates().catch(() => {});
+  autoUpdater.checkForUpdates().catch((err) => {
+    if (manual) dialog.showMessageBox(win, { type: 'error', message: 'Could not check for updates.', detail: String(err && err.message || err) });
+  });
 }
 
 const send = (action) => { const w = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0]; if (w) w.webContents.send('menu', action); };

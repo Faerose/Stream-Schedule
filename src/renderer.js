@@ -122,7 +122,10 @@ function startDrag(e, d, corner) {
 
 // ---- controls ----
 let pickTarget = null;
-function pickImage(cb) { pickTarget = cb; $('fileInput').value = ''; $('fileInput').click(); }
+async function pickImage(cb) {
+  const data = await window.api.pickImage();
+  if (data) { cb(data); draw(); save(); }
+}
 $('fileInput').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f || !pickTarget) return;
   const r = new FileReader(); r.onload = () => { pickTarget(r.result); draw(); save(); }; r.readAsDataURL(f);
