@@ -1,7 +1,7 @@
 {
   "name": "stream-schedule",
   "productName": "Stream Schedule",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Design a weekly stream schedule graphic and export it to PNG.",
   "main": "src/main.js",
   "author": "Fae",
@@ -51,6 +51,7 @@
     ]
   },
   "dependencies": {
-    "electron-updater": "^6.3.9"
+    "electron-updater": "^6.3.9",
+    "font-list": "^1.5.1"
   }
 }

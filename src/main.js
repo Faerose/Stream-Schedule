@@ -16,6 +16,13 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'index.html'));
 }
 
+ipcMain.handle('list-fonts', async () => {
+  try {
+    const { getFonts } = require('font-list');
+    return await getFonts({ disableQuoting: true });
+  } catch (e) { return []; }
+});
+
 ipcMain.handle('save-png', async (e, dataUrl) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   const { canceled, filePath } = await dialog.showSaveDialog(win, {

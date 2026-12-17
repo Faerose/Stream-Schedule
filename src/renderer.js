@@ -158,6 +158,11 @@ const geom = (id, key, min) => $(id).addEventListener('input', () => {
   sel()[key] = Math.max(min, v); draw(); placeBoxes(); save();
 });
 geom('dW', 'w', 60); geom('dH', 'h', 60); geom('dX', 'x', -99999); geom('dY', 'y', -99999);
+$('sameSize').onclick = () => {
+  const d = sel(); if (!d) return;
+  S.days.forEach(o => { o.w = d.w; o.h = d.h; });
+  draw(); placeBoxes(); save();
+};
 $('dBgUpload').onclick = () => pickImage(v => sel().bgImage = v);
 $('dBgClear').onclick = () => { sel().bgImage = null; draw(); save(); };
 $('dReset').onclick = () => { const d = sel(); d.font = d.size = d.color = null; refreshPanel(); draw(); save(); };
@@ -169,11 +174,17 @@ $('export').onclick = async () => {
 wrap.addEventListener('pointerdown', e => { if (e.target === wrap || e.target === overlay || e.target === canvas) select(null); });
 addEventListener('resize', layout);
 
-// font list
+// font list: every font installed on this computer
 (async () => {
-  let names = ['Segoe UI','Arial','Verdana','Tahoma','Georgia','Impact','Comic Sans MS','Courier New','Times New Roman','Trebuchet MS','Consolas'];
-  try { if (window.queryLocalFonts) { const f = await window.queryLocalFonts(); names = [...new Set(f.map(x => x.family))].sort(); } } catch (e) {}
-  $('fontList').innerHTML = names.map(n => `<option value="${n}">`).join('');
+  let names = [];
+  try { names = await window.api.listFonts(); } catch (e) {}
+  if (!names.length) {
+    try { if (window.queryLocalFonts) names = (await window.queryLocalFonts()).map(x => x.family); } catch (e) {}
+  }
+  if (!names.length) names = ['Segoe UI','Arial','Verdana','Tahoma','Georgia','Impact','Comic Sans MS','Courier New','Times New Roman','Trebuchet MS','Consolas'];
+  names = [...new Set(names.map(n => String(n).replace(/^"|"$/g, '')))].sort((x, y) => x.localeCompare(y));
+  const esc = n => n.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  $('fontList').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
 })();
 
 refreshPanel(); layout(); draw();
