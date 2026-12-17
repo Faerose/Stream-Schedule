@@ -45,7 +45,8 @@
       {
         "provider": "github",
         "owner": "Faerose",
-        "repo": "stream-schedule"
+        "repo": "stream-schedule",
+        "releaseType": "release"
       }
     ]
   },

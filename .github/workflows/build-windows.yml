@@ -1,8 +1,7 @@
-name: Build Windows installer
+name: Build and release Windows installer
 on:
   push:
     branches: [main]
-    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,14 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npm install
-      - name: Build only (branch push)
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-        run: npm run dist
-      - name: Build and publish release (tag push)
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
-        run: npm run release
+      # Publishes a GitHub Release v<version> (installer + latest.yml) used by the in-app updater.
+      # Bump "version" in package.json to ship an update.
+      - run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/upload-artifact@v4
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-        with: { name: StreamSchedule-Setup, path: dist/*.exe }
