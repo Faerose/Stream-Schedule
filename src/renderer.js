@@ -174,6 +174,11 @@ $('sameSize').onclick = () => {
   S.days.forEach(o => { o.w = d.w; o.h = d.h; });
   draw(); placeBoxes(); save();
 };
+$('sameColor').onclick = () => {
+  const d = sel(); if (!d) return;
+  S.days.forEach(o => { o.boxColor = d.boxColor; o.opacity = d.opacity; });
+  draw(); save();
+};
 $('dBgUpload').onclick = () => pickImage(v => sel().bgImage = v);
 $('dBgClear').onclick = () => { sel().bgImage = null; draw(); save(); };
 $('dReset').onclick = () => { const d = sel(); d.font = d.size = d.color = null; refreshPanel(); draw(); save(); };
