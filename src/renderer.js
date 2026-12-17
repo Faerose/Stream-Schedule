@@ -195,14 +195,20 @@ $('sameColor').onclick = () => {
   draw(); save();
 };
 $('dReset').onclick = () => { const d = sel(); d.font = d.size = d.color = d.tFont = d.tSize = d.tColor = null; refreshPanel(); draw(); save(); };
-window.api.onMenu(action => {
+window.api.onMenu(async action => {
   if (action === 'export') return doExport();
   if (action === 'bg-upload') return pickImage(v => S.bgImage = v);
   if (action === 'bg-clear') { S.bgImage = null; draw(); save(); return; }
   const d = sel();
   if (!d) { alert('Click a day (or the header) on the canvas first.'); return; }
   if (action === 'day-upload') pickImage((v, all) => { if (all) S.days.forEach(o => { o.bgImage = v; o.bgFit = d.bgFit; o.boxColor = d.boxColor; o.opacity = d.opacity; o.borderColor = d.borderColor; o.borderW = d.borderW; o.borderOp = d.borderOp; }); else d.bgImage = v; }, !d.isHeader && d.id !== 'header');
-  if (action === 'day-clear') { d.bgImage = null; draw(); save(); }
+  if (action === 'day-clear') {
+    const isHeader = d.id === 'header';
+    const choice = isHeader ? 'one' : await window.api.confirmClearAll();
+    if (choice === 'cancel') return;
+    if (choice === 'all') S.days.forEach(o => o.bgImage = null); else d.bgImage = null;
+    draw(); save();
+  }
 });
 $('export').onclick = doExport;
 async function doExport() {

@@ -47,6 +47,15 @@ ipcMain.handle('pick-image', async (e, askAll) => {
   return { data, all };
 });
 
+ipcMain.handle('confirm-clear-all', async (e) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const r = await dialog.showMessageBox(win, {
+    type: 'question', buttons: ['Yes, clear all days', 'No, just this one', 'Cancel'], defaultId: 1, cancelId: 2,
+    title: 'Clear background', message: 'Clear the background for each of the days?'
+  });
+  return r.response === 0 ? 'all' : r.response === 1 ? 'one' : 'cancel';
+});
+
 ipcMain.handle('save-png', async (e, dataUrl) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
