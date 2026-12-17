@@ -67,8 +67,10 @@ function drawDay(d) {
   ctx.font = `bold ${size}px "${font}"`;
   for (const l of wrapLines(d.title, maxW)) { ctx.fillText(l, cx, y, maxW); y += size * 1.25; }
   y += size * 0.4;
-  ctx.font = `${Math.round(size * 0.8)}px "${font}"`;
-  for (const l of wrapLines(d.text, maxW)) { ctx.fillText(l, cx, y, maxW); y += size * 1.0; }
+  const tFont = d.tFont || font, tSize = d.tSize || Math.round(size * 0.8);
+  ctx.fillStyle = d.tColor || color;
+  ctx.font = `${tSize}px "${tFont}"`;
+  for (const l of wrapLines(d.text, maxW)) { ctx.fillText(l, cx, y, maxW); y += tSize * 1.25; }
 }
 const items = () => [S.header, ...S.days];
 function draw() {
@@ -138,7 +140,8 @@ function refreshPanel() {
   const d = sel();
   $('dayControls').hidden = !d; $('dayHint').hidden = !!d; $('dayName').textContent = d ? d.title : 'none';
   if (!d) return;
-  $('dTitle').value = d.title; $('dText').value = d.text; fillFontSelect($('dFont'), d.font, true);
+  $('dTitle').value = d.title; $('dText').value = d.text; fillFontSelect($('dFont'), d.font, true); fillFontSelect($('tFont'), d.tFont, true);
+  $('tSize').value = d.tSize || ''; $('tColor').value = d.tColor || d.color || S.color;
   $('dSize').value = d.size || ''; $('dColor').value = d.color || S.color;
   syncGeom(d);
   $('dFit').value = d.bgFit || 'stretch';
@@ -159,6 +162,9 @@ on('fontColor', 'input', () => S.color = $('fontColor').value);
 $('applyAll').onclick = () => { S.days.forEach(d => d.font = d.size = d.color = null); S.header.font = S.header.color = null; refreshPanel(); draw(); save(); };
 on('dTitle', 'input', () => { sel().title = $('dTitle').value; $('dayName').textContent = sel().title; });
 on('dText', 'input', () => sel().text = $('dText').value);
+on('tFont', 'change', () => sel().tFont = $('tFont').value || null);
+on('tSize', 'input', () => sel().tSize = +$('tSize').value || null);
+on('tColor', 'input', () => sel().tColor = $('tColor').value);
 on('dFont', 'change', () => sel().font = $('dFont').value || null);
 on('dSize', 'input', () => sel().size = +$('dSize').value || null);
 on('dColor', 'input', () => sel().color = $('dColor').value);
@@ -181,7 +187,7 @@ $('sameColor').onclick = () => {
 };
 $('dBgUpload').onclick = () => pickImage(v => sel().bgImage = v);
 $('dBgClear').onclick = () => { sel().bgImage = null; draw(); save(); };
-$('dReset').onclick = () => { const d = sel(); d.font = d.size = d.color = null; refreshPanel(); draw(); save(); };
+$('dReset').onclick = () => { const d = sel(); d.font = d.size = d.color = d.tFont = d.tSize = d.tColor = null; refreshPanel(); draw(); save(); };
 $('export').onclick = async () => {
   draw();
   const p = await window.api.savePng(canvas.toDataURL('image/png'));
@@ -201,7 +207,7 @@ function fillFontSelect(sel, current, withDefault) {
 }
 function refreshFonts() {
   fillFontSelect($('font'), S.font, false);
-  const d = sel(); fillFontSelect($('dFont'), d && d.font, true);
+  const d = sel(); fillFontSelect($('dFont'), d && d.font, true); fillFontSelect($('tFont'), d && d.tFont, true);
 }
 (async () => {
   let names = [], err = null;
