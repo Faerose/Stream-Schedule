@@ -60,6 +60,10 @@ function drawDay(d) {
   ctx.globalAlpha = 1;
   const img = loadImg(d.bgImage); if (img) fit(img, d.x, d.y, d.w, d.h, d.bgFit || 'stretch');
   ctx.restore();
+  if ((d.borderW || 0) > 0 && (d.borderOp ?? 1) > 0) {
+    ctx.save(); ctx.globalAlpha = d.borderOp ?? 1; ctx.strokeStyle = d.borderColor || '#ffffff'; ctx.lineWidth = d.borderW;
+    ctx.beginPath(); ctx.roundRect(d.x + d.borderW / 2, d.y + d.borderW / 2, d.w - d.borderW, d.h - d.borderW, Math.max(0, r - d.borderW / 2)); ctx.stroke(); ctx.restore();
+  }
   const font = d.font || S.font, size = d.size || S.size, color = d.color || S.color;
   ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   const maxW = d.w - 24, cx = d.x + d.w / 2;
@@ -147,6 +151,7 @@ function refreshPanel() {
   $('tSize').value = d.tSize || ''; $('tColor').value = d.tColor || d.color || S.color;
   $('dSize').value = d.size || ''; $('dColor').value = d.color || S.color;
   syncGeom(d);
+  $('dBorderColor').value = d.borderColor || '#ffffff'; $('dBorderW').value = d.borderW || 0; $('dBorderOp').value = d.borderOp ?? 1;
   $('dFit').value = d.bgFit || 'stretch';
   $('dBox').value = d.boxColor; $('dOpacity').value = d.opacity;
 }
@@ -163,6 +168,9 @@ on('fontColor', 'input', () => S.color = $('fontColor').value);
 $('applyAll').onclick = () => { S.days.forEach(d => d.font = d.size = d.color = null); S.header.font = S.header.color = null; refreshPanel(); draw(); save(); };
 on('dTitle', 'input', () => { sel().title = $('dTitle').value; $('dayName').textContent = sel().title; });
 on('dText', 'input', () => sel().text = $('dText').value);
+on('dBorderColor', 'input', () => sel().borderColor = $('dBorderColor').value);
+on('dBorderW', 'input', () => sel().borderW = Math.max(0, +$('dBorderW').value || 0));
+on('dBorderOp', 'input', () => sel().borderOp = +$('dBorderOp').value);
 on('tFont', 'change', () => sel().tFont = $('tFont').value || null);
 on('tSize', 'input', () => sel().tSize = +$('tSize').value || null);
 on('tColor', 'input', () => sel().tColor = $('tColor').value);
@@ -183,7 +191,7 @@ $('sameSize').onclick = () => {
 };
 $('sameColor').onclick = () => {
   const d = sel(); if (!d) return;
-  S.days.forEach(o => { o.boxColor = d.boxColor; o.opacity = d.opacity; });
+  S.days.forEach(o => { o.boxColor = d.boxColor; o.opacity = d.opacity; o.borderColor = d.borderColor; o.borderW = d.borderW; o.borderOp = d.borderOp; });
   draw(); save();
 };
 $('dReset').onclick = () => { const d = sel(); d.font = d.size = d.color = d.tFont = d.tSize = d.tColor = null; refreshPanel(); draw(); save(); };
