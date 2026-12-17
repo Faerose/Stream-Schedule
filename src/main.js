@@ -12,6 +12,8 @@ function createWindow() {
       contextIsolation: true, nodeIntegration: false
     }
   });
+  win.webContents.session.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'local-fonts'));
+  win.webContents.session.setPermissionCheckHandler((wc, perm) => perm === 'local-fonts');
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, 'index.html'));
 }
@@ -19,8 +21,9 @@ function createWindow() {
 ipcMain.handle('list-fonts', async () => {
   try {
     const { getFonts } = require('font-list');
-    return await getFonts({ disableQuoting: true });
-  } catch (e) { return []; }
+    const fonts = await getFonts({ disableQuoting: true });
+    return { fonts, error: null };
+  } catch (e) { return { fonts: [], error: String(e && e.message || e) }; }
 });
 
 ipcMain.handle('save-png', async (e, dataUrl) => {

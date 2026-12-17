@@ -21,8 +21,8 @@
   </section>
 
   <section><h2>Default text style</h2>
-    <label>Font <input id="font" list="fontList"></label>
-    <datalist id="fontList"></datalist>
+    <label>Font <select id="font"></select></label>
+    <p class="hint" id="fontStatus"></p>
     <label>Size <input type="number" id="fontSize" min="8" max="400"></label>
     <label>Color <input type="color" id="fontColor"></label>
     <button id="applyAll">Apply to all days</button>
@@ -37,7 +37,7 @@
       <button id="sameSize">Make all days this size</button>
       <label>Title / header text <input id="dTitle"></label>
       <label>Details <textarea id="dText" rows="3"></textarea></label>
-      <label>Font <input id="dFont" list="fontList"></label>
+      <label>Font <select id="dFont"></select></label>
       <label>Size <input type="number" id="dSize" min="8" max="400"></label>
       <label>Text color <input type="color" id="dColor"></label>
       <label>Box color <input type="color" id="dBox"></label>

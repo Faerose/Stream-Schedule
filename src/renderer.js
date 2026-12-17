@@ -134,11 +134,11 @@ function syncGeom(d) {
 }
 function refreshPanel() {
   $('stageSize').value = `${S.w}x${S.h}`; $('bgColor').value = S.bgColor; $('bgFit').value = S.bgFit || 'stretch';
-  $('font').value = S.font; $('fontSize').value = S.size; $('fontColor').value = S.color;
+  fillFontSelect($('font'), S.font, false); $('fontSize').value = S.size; $('fontColor').value = S.color;
   const d = sel();
   $('dayControls').hidden = !d; $('dayHint').hidden = !!d; $('dayName').textContent = d ? d.title : 'none';
   if (!d) return;
-  $('dTitle').value = d.title; $('dText').value = d.text; $('dFont').value = d.font || '';
+  $('dTitle').value = d.title; $('dText').value = d.text; fillFontSelect($('dFont'), d.font, true);
   $('dSize').value = d.size || ''; $('dColor').value = d.color || S.color;
   syncGeom(d);
   $('dFit').value = d.bgFit || 'stretch';
@@ -153,13 +153,13 @@ on('bgFit', 'change', () => S.bgFit = $('bgFit').value);
 on('dFit', 'change', () => sel().bgFit = $('dFit').value);
 $('bgUpload').onclick = () => pickImage(v => S.bgImage = v);
 $('bgClear').onclick = () => { S.bgImage = null; draw(); save(); };
-on('font', 'input', () => S.font = $('font').value || 'Segoe UI');
+on('font', 'change', () => S.font = $('font').value || 'Segoe UI');
 on('fontSize', 'input', () => S.size = +$('fontSize').value || 40);
 on('fontColor', 'input', () => S.color = $('fontColor').value);
 $('applyAll').onclick = () => { S.days.forEach(d => d.font = d.size = d.color = null); S.header.font = S.header.color = null; refreshPanel(); draw(); save(); };
 on('dTitle', 'input', () => { sel().title = $('dTitle').value; $('dayName').textContent = sel().title; });
 on('dText', 'input', () => sel().text = $('dText').value);
-on('dFont', 'input', () => sel().font = $('dFont').value || null);
+on('dFont', 'change', () => sel().font = $('dFont').value || null);
 on('dSize', 'input', () => sel().size = +$('dSize').value || null);
 on('dColor', 'input', () => sel().color = $('dColor').value);
 on('dBox', 'input', () => sel().boxColor = $('dBox').value);
@@ -191,16 +191,29 @@ wrap.addEventListener('pointerdown', e => { if (e.target === wrap || e.target ==
 addEventListener('resize', layout);
 
 // font list: every font installed on this computer
+let fontNames = [];
+function fillFontSelect(sel, current, withDefault) {
+  const names = fontNames.includes(current) || !current ? fontNames : [current, ...fontNames];
+  sel.innerHTML = (withDefault ? '<option value="">(default)</option>' : '') +
+    names.map(n => { const e = n.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      return `<option value="${e}" style="font-family:'${e}'">${e}</option>`; }).join('');
+  sel.value = current || '';
+}
+function refreshFonts() {
+  fillFontSelect($('font'), S.font, false);
+  const d = sel(); fillFontSelect($('dFont'), d && d.font, true);
+}
 (async () => {
-  let names = [];
-  try { names = await window.api.listFonts(); } catch (e) {}
+  let names = [], err = null;
+  try { const r = await window.api.listFonts(); names = r.fonts || []; err = r.error; } catch (e) { err = String(e); }
   if (!names.length) {
-    try { if (window.queryLocalFonts) names = (await window.queryLocalFonts()).map(x => x.family); } catch (e) {}
+    try { if (window.queryLocalFonts) names = (await window.queryLocalFonts()).map(x => x.family); } catch (e) { err = (err || '') + ' ' + e; }
   }
-  if (!names.length) names = ['Segoe UI','Arial','Verdana','Tahoma','Georgia','Impact','Comic Sans MS','Courier New','Times New Roman','Trebuchet MS','Consolas'];
-  names = [...new Set(names.map(n => String(n).replace(/^"|"$/g, '')))].sort((x, y) => x.localeCompare(y));
-  const esc = n => n.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-  $('fontList').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
+  const found = names.length;
+  if (!found) names = ['Segoe UI','Arial','Verdana','Tahoma','Georgia','Impact','Comic Sans MS','Courier New','Times New Roman','Trebuchet MS','Consolas'];
+  fontNames = [...new Set(names.map(n => String(n).replace(/^"|"$/g, '').trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y));
+  $('fontStatus').textContent = found ? `${found} installed fonts available.` : 'Could not read installed fonts (' + (err || 'unknown error') + '). Showing a basic list.';
+  refreshFonts();
 })();
 
 refreshPanel(); layout(); draw();
