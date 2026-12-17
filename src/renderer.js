@@ -189,6 +189,12 @@ $('sameSize').onclick = () => {
   S.days.forEach(o => { o.w = d.w; o.h = d.h; });
   draw(); placeBoxes(); save();
 };
+$('sameTextColor').onclick = () => {
+  const d = sel(); if (!d) return;
+  const title = d.color || S.color, details = d.tColor || title;
+  S.days.forEach(o => { o.color = title; o.tColor = details; });
+  draw(); save();
+};
 $('sameColor').onclick = () => {
   const d = sel(); if (!d) return;
   S.days.forEach(o => { o.boxColor = d.boxColor; o.opacity = d.opacity; o.borderColor = d.borderColor; o.borderW = d.borderW; o.borderOp = d.borderOp; });
