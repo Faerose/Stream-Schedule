@@ -27,9 +27,9 @@
     <button id="applyAll">Apply to all days</button>
   </section>
 
-  <section id="daySection"><h2>Selected day: <span id="dayName">none</span></h2>
+  <section id="daySection"><h2>Selected block: <span id="dayName">none</span></h2>
     <div id="dayControls" hidden>
-      <label>Title <input id="dTitle"></label>
+      <label>Title / header text <input id="dTitle"></label>
       <label>Details <textarea id="dText" rows="3"></textarea></label>
       <label>Font <input id="dFont" list="fontList"></label>
       <label>Size <input type="number" id="dSize" min="8" max="400"></label>
@@ -39,7 +39,7 @@
       <div class="row"><button id="dBgUpload">Upload day background…</button><button id="dBgClear">Clear</button></div>
       <button id="dReset">Use default text style</button>
     </div>
-    <p class="hint" id="dayHint">Click a day on the canvas. Drag to move, drag the corner handles to resize.</p>
+    <p class="hint" id="dayHint">Click the header or a day on the canvas. Drag to move, drag the corner handles to resize.</p>
   </section>
 </aside>
 <main id="workspace"><div id="stageWrap"><canvas id="stage"></canvas><div id="overlay"></div></div></main>

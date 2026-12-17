@@ -5,16 +5,20 @@ const canvas = $('stage'), ctx = canvas.getContext('2d'), overlay = $('overlay')
 const imgCache = new Map();
 
 function defaultState() {
-  const s = { w: 1920, h: 1080, bgColor: '#1b1b2f', bgImage: null,
+  const s = { v: 2, w: 1920, h: 1080, bgColor: '#1b1b2f', bgImage: null,
     font: 'Segoe UI', size: 40, color: '#ffffff', days: [], sel: null };
-  const gap = 20, cw = (1920 - gap * 8) / 7;
-  DAYS.forEach((d, i) => s.days.push({
-    id: i, x: gap + i * (cw + gap), y: 200, w: cw, h: 700, title: d, text: 'OFF',
-    bgImage: null, boxColor: '#000000', opacity: 0.45, font: null, size: null, color: null }));
+  s.header = { id: 'header', x: 20, y: 30, w: 1880, h: 150, title: 'My Stream Schedule', text: '',
+    bgImage: null, boxColor: '#000000', opacity: 0, font: null, size: 80, color: null };
+  const gap = 20, cw = (1920 - gap * 5) / 4, ch = 400, total3 = 3 * cw + 2 * gap;
+  DAYS.forEach((d, i) => {
+    const row = i < 4 ? 0 : 1, col = row ? i - 4 : i, x0 = row ? (1920 - total3) / 2 : gap;
+    s.days.push({ id: i, x: x0 + col * (cw + gap), y: 200 + row * (ch + gap), w: cw, h: ch, title: d, text: 'OFF',
+      bgImage: null, boxColor: '#000000', opacity: 0.45, font: null, size: null, color: null });
+  });
   return s;
 }
 let S = defaultState();
-try { const saved = localStorage.getItem('streamSchedule'); if (saved) S = Object.assign(defaultState(), JSON.parse(saved)); } catch (e) {}
+try { const saved = localStorage.getItem('streamSchedule'); if (saved) { const p = JSON.parse(saved); if (p.v === 2) S = Object.assign(defaultState(), p); } } catch (e) {}
 const save = () => { try { localStorage.setItem('streamSchedule', JSON.stringify(S)); } catch (e) {} };
 
 function loadImg(src) {
@@ -58,13 +62,14 @@ function drawDay(d) {
   ctx.font = `${Math.round(size * 0.8)}px "${font}"`;
   for (const l of wrapLines(d.text, maxW)) { ctx.fillText(l, cx, y, maxW); y += size * 1.0; }
 }
+const items = () => [S.header, ...S.days];
 function draw() {
   if (canvas.width !== S.w) canvas.width = S.w;
   if (canvas.height !== S.h) canvas.height = S.h;
   ctx.clearRect(0, 0, S.w, S.h);
   ctx.fillStyle = S.bgColor; ctx.fillRect(0, 0, S.w, S.h);
   const bg = loadImg(S.bgImage); if (bg) cover(bg, 0, 0, S.w, S.h);
-  S.days.forEach(drawDay);
+  items().forEach(drawDay);
 }
 
 // ---- overlay (drag / resize) ----
@@ -78,7 +83,7 @@ function layout() {
 function placeBoxes() {
   const k = scale();
   overlay.innerHTML = '';
-  S.days.forEach(d => {
+  items().forEach(d => {
     const el = document.createElement('div');
     el.className = 'day' + (S.sel === d.id ? ' sel' : '');
     Object.assign(el.style, { left: d.x * k + 'px', top: d.y * k + 'px', width: d.w * k + 'px', height: d.h * k + 'px' });
@@ -112,7 +117,7 @@ $('fileInput').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f || !pickTarget) return;
   const r = new FileReader(); r.onload = () => { pickTarget(r.result); draw(); save(); }; r.readAsDataURL(f);
 });
-const sel = () => S.days.find(d => d.id === S.sel);
+const sel = () => items().find(d => d.id === S.sel);
 function select(id) { S.sel = id; refreshPanel(); placeBoxes(); }
 function refreshPanel() {
   $('stageSize').value = `${S.w}x${S.h}`; $('bgColor').value = S.bgColor;
@@ -126,7 +131,7 @@ function refreshPanel() {
 }
 const on = (id, ev, fn) => $(id).addEventListener(ev, () => { fn(); draw(); save(); });
 on('stageSize', 'change', () => { const [w, h] = $('stageSize').value.split('x').map(Number);
-  const kx = w / S.w, ky = h / S.h; S.days.forEach(d => { d.x *= kx; d.w *= kx; d.y *= ky; d.h *= ky; });
+  const kx = w / S.w, ky = h / S.h; items().forEach(d => { d.x *= kx; d.w *= kx; d.y *= ky; d.h *= ky; });
   S.w = w; S.h = h; layout(); });
 on('bgColor', 'input', () => S.bgColor = $('bgColor').value);
 $('bgUpload').onclick = () => pickImage(v => S.bgImage = v);
@@ -134,7 +139,7 @@ $('bgClear').onclick = () => { S.bgImage = null; draw(); save(); };
 on('font', 'input', () => S.font = $('font').value || 'Segoe UI');
 on('fontSize', 'input', () => S.size = +$('fontSize').value || 40);
 on('fontColor', 'input', () => S.color = $('fontColor').value);
-$('applyAll').onclick = () => { S.days.forEach(d => d.font = d.size = d.color = null); refreshPanel(); draw(); save(); };
+$('applyAll').onclick = () => { S.days.forEach(d => d.font = d.size = d.color = null); S.header.font = S.header.color = null; refreshPanel(); draw(); save(); };
 on('dTitle', 'input', () => { sel().title = $('dTitle').value; $('dayName').textContent = sel().title; });
 on('dText', 'input', () => sel().text = $('dText').value);
 on('dFont', 'input', () => sel().font = $('dFont').value || null);
