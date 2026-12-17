@@ -11,3 +11,9 @@ Windows desktop app (Electron) for designing a weekly stream schedule and export
     npm start          # run
     npm run dist       # builds dist/Stream Schedule Setup 1.0.0.exe (NSIS installer)
 The GitHub Actions workflow builds the installer on Windows automatically.
+
+## Releases and auto-update
+Installed copies check GitHub Releases on launch and offer to restart into the new version.
+To ship an update: bump `version` in package.json, commit, then
+    git tag v1.0.2 && git push origin main v1.0.2
+The tag build publishes the installer and `latest.yml` to a GitHub Release.

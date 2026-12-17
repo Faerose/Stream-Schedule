@@ -1,14 +1,15 @@
 {
   "name": "stream-schedule",
   "productName": "Stream Schedule",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Design a weekly stream schedule graphic and export it to PNG.",
   "main": "src/main.js",
   "author": "Fae",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --publish never"
+    "dist": "electron-builder --win nsis --publish never",
+    "release": "electron-builder --win nsis --publish always"
   },
   "devDependencies": {
     "electron": "^33.0.0",
@@ -17,14 +18,38 @@
   "build": {
     "appId": "com.faerose.streamschedule",
     "productName": "Stream Schedule",
-    "files": ["src/**/*", "package.json"],
-    "directories": { "output": "dist" },
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Faerose",
+        "repo": "stream-schedule"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
   }
 }

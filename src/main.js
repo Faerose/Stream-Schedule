@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { autoUpdater } = require('electron-updater');
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -27,5 +28,20 @@ ipcMain.handle('save-png', async (e, dataUrl) => {
   return filePath;
 });
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  createWindow();
+  if (app.isPackaged) {
+    autoUpdater.on('error', () => {});
+    autoUpdater.on('update-downloaded', async (info) => {
+      const { response } = await dialog.showMessageBox({
+        type: 'info', buttons: ['Restart now', 'Later'], defaultId: 0,
+        title: 'Update ready',
+        message: `Stream Schedule ${info.version} has been downloaded.`,
+        detail: 'Restart to install the update.'
+      });
+      if (response === 0) autoUpdater.quitAndInstall();
+    });
+    autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+  }
+});
 app.on('window-all-closed', () => app.quit());
