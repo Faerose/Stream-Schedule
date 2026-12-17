@@ -27,6 +27,14 @@ function loadImg(src) {
   if (!e) { e = new Image(); e.onload = draw; e.src = src; imgCache.set(src, e); }
   return e.complete && e.naturalWidth ? e : null;
 }
+function fit(img, x, y, w, h, mode) {
+  if (mode === 'cover') return cover(img, x, y, w, h);
+  if (mode === 'contain') {
+    const r = Math.min(w / img.naturalWidth, h / img.naturalHeight), dw = img.naturalWidth * r, dh = img.naturalHeight * r;
+    return ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
+  ctx.drawImage(img, x, y, w, h); // 'stretch' (default): whole image fits the space exactly
+}
 function cover(img, x, y, w, h) {
   const r = Math.max(w / img.naturalWidth, h / img.naturalHeight);
   const sw = w / r, sh = h / r;
@@ -50,7 +58,7 @@ function drawDay(d) {
   ctx.beginPath(); ctx.roundRect(d.x, d.y, d.w, d.h, r); ctx.clip();
   ctx.globalAlpha = d.opacity; ctx.fillStyle = d.boxColor; ctx.fillRect(d.x, d.y, d.w, d.h);
   ctx.globalAlpha = 1;
-  const img = loadImg(d.bgImage); if (img) cover(img, d.x, d.y, d.w, d.h);
+  const img = loadImg(d.bgImage); if (img) fit(img, d.x, d.y, d.w, d.h, d.bgFit || 'stretch');
   ctx.restore();
   const font = d.font || S.font, size = d.size || S.size, color = d.color || S.color;
   ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -68,7 +76,7 @@ function draw() {
   if (canvas.height !== S.h) canvas.height = S.h;
   ctx.clearRect(0, 0, S.w, S.h);
   ctx.fillStyle = S.bgColor; ctx.fillRect(0, 0, S.w, S.h);
-  const bg = loadImg(S.bgImage); if (bg) cover(bg, 0, 0, S.w, S.h);
+  const bg = loadImg(S.bgImage); if (bg) fit(bg, 0, 0, S.w, S.h, S.bgFit || 'stretch');
   items().forEach(drawDay);
 }
 
@@ -125,7 +133,7 @@ function syncGeom(d) {
   $('dX').value = Math.round(d.x); $('dY').value = Math.round(d.y);
 }
 function refreshPanel() {
-  $('stageSize').value = `${S.w}x${S.h}`; $('bgColor').value = S.bgColor;
+  $('stageSize').value = `${S.w}x${S.h}`; $('bgColor').value = S.bgColor; $('bgFit').value = S.bgFit || 'stretch';
   $('font').value = S.font; $('fontSize').value = S.size; $('fontColor').value = S.color;
   const d = sel();
   $('dayControls').hidden = !d; $('dayHint').hidden = !!d; $('dayName').textContent = d ? d.title : 'none';
@@ -133,6 +141,7 @@ function refreshPanel() {
   $('dTitle').value = d.title; $('dText').value = d.text; $('dFont').value = d.font || '';
   $('dSize').value = d.size || ''; $('dColor').value = d.color || S.color;
   syncGeom(d);
+  $('dFit').value = d.bgFit || 'stretch';
   $('dBox').value = d.boxColor; $('dOpacity').value = d.opacity;
 }
 const on = (id, ev, fn) => $(id).addEventListener(ev, () => { fn(); draw(); save(); });
@@ -140,6 +149,8 @@ on('stageSize', 'change', () => { const [w, h] = $('stageSize').value.split('x')
   const kx = w / S.w, ky = h / S.h; items().forEach(d => { d.x *= kx; d.w *= kx; d.y *= ky; d.h *= ky; });
   S.w = w; S.h = h; layout(); });
 on('bgColor', 'input', () => S.bgColor = $('bgColor').value);
+on('bgFit', 'change', () => S.bgFit = $('bgFit').value);
+on('dFit', 'change', () => sel().bgFit = $('dFit').value);
 $('bgUpload').onclick = () => pickImage(v => S.bgImage = v);
 $('bgClear').onclick = () => { S.bgImage = null; draw(); save(); };
 on('font', 'input', () => S.font = $('font').value || 'Segoe UI');
