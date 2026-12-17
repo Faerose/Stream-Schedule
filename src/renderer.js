@@ -104,7 +104,7 @@ function startDrag(e, d, corner) {
       if (corner.includes('w')) { const w = Math.max(MIN, o.w - dx); d.x = o.x + o.w - w; d.w = w; }
       if (corner.includes('n')) { const h = Math.max(MIN, o.h - dy); d.y = o.y + o.h - h; d.h = h; }
     }
-    draw(); placeBoxes();
+    draw(); placeBoxes(); syncGeom(d);
   };
   const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); save(); };
   addEventListener('pointermove', move); addEventListener('pointerup', up);
@@ -119,6 +119,11 @@ $('fileInput').addEventListener('change', e => {
 });
 const sel = () => items().find(d => d.id === S.sel);
 function select(id) { S.sel = id; refreshPanel(); placeBoxes(); }
+function syncGeom(d) {
+  if (!d) return;
+  $('dW').value = Math.round(d.w); $('dH').value = Math.round(d.h);
+  $('dX').value = Math.round(d.x); $('dY').value = Math.round(d.y);
+}
 function refreshPanel() {
   $('stageSize').value = `${S.w}x${S.h}`; $('bgColor').value = S.bgColor;
   $('font').value = S.font; $('fontSize').value = S.size; $('fontColor').value = S.color;
@@ -127,6 +132,7 @@ function refreshPanel() {
   if (!d) return;
   $('dTitle').value = d.title; $('dText').value = d.text; $('dFont').value = d.font || '';
   $('dSize').value = d.size || ''; $('dColor').value = d.color || S.color;
+  syncGeom(d);
   $('dBox').value = d.boxColor; $('dOpacity').value = d.opacity;
 }
 const on = (id, ev, fn) => $(id).addEventListener(ev, () => { fn(); draw(); save(); });
@@ -147,6 +153,11 @@ on('dSize', 'input', () => sel().size = +$('dSize').value || null);
 on('dColor', 'input', () => sel().color = $('dColor').value);
 on('dBox', 'input', () => sel().boxColor = $('dBox').value);
 on('dOpacity', 'input', () => sel().opacity = +$('dOpacity').value);
+const geom = (id, key, min) => $(id).addEventListener('input', () => {
+  const v = parseFloat($(id).value); if (!sel() || isNaN(v)) return;
+  sel()[key] = Math.max(min, v); draw(); placeBoxes(); save();
+});
+geom('dW', 'w', 60); geom('dH', 'h', 60); geom('dX', 'x', -99999); geom('dY', 'y', -99999);
 $('dBgUpload').onclick = () => pickImage(v => sel().bgImage = v);
 $('dBgClear').onclick = () => { sel().bgImage = null; draw(); save(); };
 $('dReset').onclick = () => { const d = sel(); d.font = d.size = d.color = null; refreshPanel(); draw(); save(); };
