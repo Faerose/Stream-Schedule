@@ -121,13 +121,17 @@ function drawDay(d) {
   }
   const font = d.font || S.font, size = d.size || S.size, color = d.color || S.color;
   ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  const maxW = d.w - 24, cx = d.x + d.w / 2;
-  let y = d.y + 20;
+  const tt = d.ttl || { x: 12, y: 20, w: d.w - 24 };
+  const maxW = Math.max(10, tt.w), cx = d.x + tt.x + maxW / 2;
+  let y = d.y + tt.y;
   const ts = styleOf(d, 'd'), ds = styleOf(d, 't');
   ctx.font = fontStr(ts, size, font);
-  for (const l of wrapLines(d.title, maxW)) { drawText(l, cx, y, maxW, ts); y += size * 1.25; }
-  y += size * 0.4;
-  const t = detRect(d, y - d.y);
+  const tl = wrapLines(d.title, maxW);
+  for (const l of tl) { drawText(l, cx, y, maxW, ts); y += size * 1.25; }
+  d._ttH = tl.length * size * 1.25;
+  // details default spot is below the default title position, so moving the title never drags it along
+  const defTitleBottom = 20 + wrapLines(d.title, d.w - 24).length * size * 1.25 + size * 0.4;
+  const t = detRect(d, defTitleBottom);
   const tFont = d.tFont || font, tSize = d.tSize || Math.round(size * 0.8);
   ctx.fillStyle = d.tColor || color;
   ctx.font = fontStr(ds, tSize, tFont);
@@ -144,6 +148,8 @@ function detRect(d, titleBottom) {
   return { x: 12, y, w: Math.max(10, d.w - 24), h: Math.max(10, d.h - y - 12) };
 }
 const detOf = d => { const t = detRect(d); return d.det || { ...t }; };
+const ttlOf = d => d.ttl || { x: 12, y: 20, w: Math.max(10, d.w - 24), h: d._ttH || 50 };
+const ownTtl = d => { if (!d.ttl) d.ttl = { x: 12, y: 20, w: Math.max(10, d.w - 24) }; d.ttl.h = d._ttH || 50; return d.ttl; };
 const ownDet = d => d.det || (d.det = { ...detRect(d) });
 // Main background image rect: movable/resizable; defaults to the whole canvas.
 function bgBox() {
@@ -189,6 +195,12 @@ function placeBoxes() {
       ['nw', 'ne', 'sw', 'se'].forEach(c => { const h = document.createElement('div'); h.className = 'h ' + c; h.dataset.c = c; de.appendChild(h); });
       de.addEventListener('pointerdown', e => { e.stopPropagation(); startDrag(e, d, e.target.dataset.c || null, true); });
       overlay.appendChild(de);
+      const tt = ttlOf(d), te = document.createElement('div');
+      te.className = 'det ttl'; te.title = 'Title box: drag to move, drag corners to resize width';
+      Object.assign(te.style, { left: (d.x + tt.x) * k + 'px', top: (d.y + tt.y) * k + 'px', width: tt.w * k + 'px', height: (d._ttH || 50) * k + 'px' });
+      ['nw', 'ne', 'sw', 'se'].forEach(c => { const h = document.createElement('div'); h.className = 'h ' + c; h.dataset.c = c; te.appendChild(h); });
+      te.addEventListener('pointerdown', e => { e.stopPropagation(); startDrag(e, d, e.target.dataset.c || null, 'ttl'); });
+      overlay.appendChild(te);
     }
   });
   placeImageBox();
@@ -217,11 +229,11 @@ function placeImageBox() {
   overlay.appendChild(el);
 }
 // Once the header's details box has been placed, moving/resizing the header box leaves the details where they are.
-function keepDetails(d, dx, dy) { if (isHdr(d) && d.det && (dx || dy)) { d.det.x -= dx; d.det.y -= dy; } }
+function keepDetails(d, dx, dy) { if (isHdr(d) && (dx || dy)) [d.det, d.ttl].forEach(r => { if (r) { r.x -= dx; r.y -= dy; } }); }
 function startDrag(e, owner, corner, isDet) {
   e.preventDefault(); if (S.sel !== owner.id) select(owner.id);
-  const d = isDet ? ownDet(owner) : owner;
-  const k = scale(), sx = e.clientX, sy = e.clientY, o = { x: d.x, y: d.y, w: d.w, h: d.h }, MIN = isDet ? 20 : 60;
+  const d = isDet === 'ttl' ? ownTtl(owner) : isDet ? ownDet(owner) : owner;
+  const k = scale(), sx = e.clientX, sy = e.clientY, o = { x: d.x, y: d.y, w: d.w, h: d.h }, MIN = isDet === 'ttl' ? 40 : isDet ? 20 : 60;
   const move = ev => {
     const dx = (ev.clientX - sx) / k, dy = (ev.clientY - sy) / k;
     const px = d.x, py = d.y;
@@ -284,6 +296,7 @@ function syncGeom(d) {
   const p = isHdr(d) ? 'h_' : '';
   $(p + 'dW').value = Math.round(d.w); $(p + 'dH').value = Math.round(d.h);
   $(p + 'dX').value = Math.round(d.x); $(p + 'dY').value = Math.round(d.y);
+  const tt = ttlOf(d); $(p + 'ttW').value = Math.round(tt.w); $(p + 'ttX').value = Math.round(tt.x); $(p + 'ttY').value = Math.round(tt.y);
   const t = detOf(d);
   $(p + 'tW').value = Math.round(t.w); $(p + 'tH').value = Math.round(t.h);
   $(p + 'tX').value = Math.round(t.x); $(p + 'tY').value = Math.round(t.y);
@@ -340,7 +353,7 @@ function refreshPanel() {
 }
 const on = (id, ev, fn) => $(id).addEventListener(ev, () => { fn(); draw(); save(); });
 on('stageSize', 'change', () => { const [w, h] = $('stageSize').value.split('x').map(Number);
-  const kx = w / S.w, ky = h / S.h; items().forEach(d => { d.x *= kx; d.w *= kx; d.y *= ky; d.h *= ky; if (d.det) { d.det.x *= kx; d.det.w *= kx; d.det.y *= ky; d.det.h *= ky; } });
+  const kx = w / S.w, ky = h / S.h; items().forEach(d => { d.x *= kx; d.w *= kx; d.y *= ky; d.h *= ky; if (d.ttl) { d.ttl.x *= kx; d.ttl.w *= kx; d.ttl.y *= ky; } if (d.det) { d.det.x *= kx; d.det.w *= kx; d.det.y *= ky; d.det.h *= ky; } });
   if (S.bgRect) { S.bgRect.x *= kx; S.bgRect.w *= kx; S.bgRect.y *= ky; S.bgRect.h *= ky; }
   S.w = w; S.h = h; layout(); });
 on('bgColor', 'input', () => S.bgColor = $('bgColor').value);
@@ -376,6 +389,11 @@ function bindBox(p, get) {
     const d = get(), n = parseFloat(v(id)); if (!d || isNaN(n)) return;
     ownDet(d)[key] = Math.max(min, n); draw(); placeBoxes(); save();
   }));
+  [['ttW', 'w', 40], ['ttX', 'x', -99999], ['ttY', 'y', -99999]].forEach(([id, key, min]) => $(p + id).addEventListener('input', () => {
+    const d = get(), n = parseFloat(v(id)); if (!d || isNaN(n)) return;
+    ownTtl(d)[key] = Math.max(min, n); draw(); placeBoxes(); save();
+  }));
+  $(p + 'ttAuto').onclick = () => { const d = get(); if (!d) return; d.ttl = null; draw(); syncGeom(d); placeBoxes(); save(); };
   $(p + 'tAuto').onclick = () => { const d = get(); if (!d) return; d.det = null; draw(); syncGeom(d); placeBoxes(); save(); };
   $(p + 'dReset').onclick = () => { const d = get(); if (!d) return; d.font = d.size = d.color = d.tFont = d.tSize = d.tColor = null; clearStyles(d); refreshPanel(); draw(); save(); };
   $(p + 'dUpload').onclick = () => { const d = get(); if (d) uploadDay(d); };
@@ -387,7 +405,7 @@ $('headerControls').innerHTML = $('dayControls').innerHTML.replace(/ id="(\w+)"/
 bindBox('', selDay); bindBox('h_', () => S.header);
 $('sameSize').onclick = () => {
   const d = selDay(); if (!d) return;
-  S.days.forEach(o => { o.w = d.w; o.h = d.h; o.det = d.det ? { ...d.det } : null; });
+  S.days.forEach(o => { o.w = d.w; o.h = d.h; o.det = d.det ? { ...d.det } : null; o.ttl = d.ttl ? { ...d.ttl } : null; });
   draw(); placeBoxes(); save();
 };
 $('sameTextColor').onclick = () => {
