@@ -90,11 +90,11 @@ function buildMenu() {
       { type: 'separator' },
       { role: 'quit' }
     ] },
-    { label: 'Box', submenu: [
-      { label: 'Box Options…', accelerator: 'CmdOrCtrl+B', click: () => send('box') },
+    { label: 'Days', submenu: [
+      { label: 'Day Options…', accelerator: 'CmdOrCtrl+B', click: () => send('box') },
       { type: 'separator' },
-      { label: 'Upload Background for Selected Box…', click: () => send('day-upload') },
-      { label: 'Clear Background of Selected Box', click: () => send('day-clear') }
+      { label: 'Upload Background for Selected Day…', click: () => send('day-upload') },
+      { label: 'Clear Background of Selected Day', click: () => send('day-clear') }
     ] },
     { label: 'Backgrounds', submenu: [
       { label: 'Upload Canvas Background…', click: () => send('bg-upload') },
