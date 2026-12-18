@@ -90,6 +90,9 @@ function buildMenu() {
       { type: 'separator' },
       { role: 'quit' }
     ] },
+    { label: 'Text Style', submenu: [
+      { label: 'Fonts, Sizes & Colors…', accelerator: 'CmdOrCtrl+T', click: () => send('text-style') }
+    ] },
     { label: 'Backgrounds', submenu: [
       { label: 'Upload Canvas Background…', click: () => send('bg-upload') },
       { label: 'Clear Canvas Background', click: () => send('bg-clear') },

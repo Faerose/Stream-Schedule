@@ -145,6 +145,7 @@ function refreshPanel() {
   $('stageSize').value = `${S.w}x${S.h}`; $('bgColor').value = S.bgColor; $('bgFit').value = S.bgFit || 'stretch';
   fillFontSelect($('font'), S.font, false); $('fontSize').value = S.size; $('fontColor').value = S.color;
   const d = sel();
+  $('tpSel').hidden = !d; $('tpHint').hidden = !!d; $('tpName').textContent = d ? d.title : 'none';
   $('dayControls').hidden = !d; $('dayHint').hidden = !!d; $('dayName').textContent = d ? d.title : 'none';
   if (!d) return;
   $('dTitle').value = d.title; $('dText').value = d.text; fillFontSelect($('dFont'), d.font, true); fillFontSelect($('tFont'), d.tFont, true);
@@ -166,7 +167,7 @@ on('font', 'change', () => S.font = $('font').value || 'Segoe UI');
 on('fontSize', 'input', () => S.size = +$('fontSize').value || 40);
 on('fontColor', 'input', () => S.color = $('fontColor').value);
 $('applyAll').onclick = () => { S.days.forEach(d => d.font = d.size = d.color = null); S.header.font = S.header.color = null; refreshPanel(); draw(); save(); };
-on('dTitle', 'input', () => { sel().title = $('dTitle').value; $('dayName').textContent = sel().title; });
+on('dTitle', 'input', () => { sel().title = $('dTitle').value; $('dayName').textContent = sel().title; $('tpName').textContent = sel().title; });
 on('dText', 'input', () => sel().text = $('dText').value);
 on('dBorderColor', 'input', () => sel().borderColor = $('dBorderColor').value);
 on('dBorderW', 'input', () => sel().borderW = Math.max(0, +$('dBorderW').value || 0));
@@ -203,6 +204,7 @@ $('sameColor').onclick = () => {
 $('dReset').onclick = () => { const d = sel(); d.font = d.size = d.color = d.tFont = d.tSize = d.tColor = null; refreshPanel(); draw(); save(); };
 window.api.onMenu(async action => {
   if (action === 'export') return doExport();
+  if (action === 'text-style') { $('textPanel').hidden = !$('textPanel').hidden; return; }
   if (action === 'bg-upload') return pickImage(v => S.bgImage = v);
   if (action === 'bg-clear') { S.bgImage = null; draw(); save(); return; }
   const d = sel();
@@ -217,6 +219,7 @@ window.api.onMenu(async action => {
   }
 });
 $('export').onclick = doExport;
+$('tpClose').onclick = () => $('textPanel').hidden = true;
 async function doExport() {
   draw();
   const p = await window.api.savePng(canvas.toDataURL('image/png'));
