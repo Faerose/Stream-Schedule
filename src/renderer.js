@@ -145,7 +145,6 @@ function refreshPanel() {
   $('stageSize').value = `${S.w}x${S.h}`; $('bgColor').value = S.bgColor; $('bgFit').value = S.bgFit || 'stretch';
   fillFontSelect($('font'), S.font, false); $('fontSize').value = S.size; $('fontColor').value = S.color;
   const d = sel();
-  $('tpSel').hidden = !d; $('tpHint').hidden = !!d; $('tpName').textContent = d ? d.title : 'none';
   $('dayControls').hidden = !d; $('dayHint').hidden = !!d; $('dayName').textContent = d ? d.title : 'none';
   if (!d) return;
   $('dTitle').value = d.title; $('dText').value = d.text; fillFontSelect($('dFont'), d.font, true); fillFontSelect($('tFont'), d.tFont, true);
@@ -167,7 +166,7 @@ on('font', 'change', () => S.font = $('font').value || 'Segoe UI');
 on('fontSize', 'input', () => S.size = +$('fontSize').value || 40);
 on('fontColor', 'input', () => S.color = $('fontColor').value);
 $('applyAll').onclick = () => { S.days.forEach(d => d.font = d.size = d.color = null); S.header.font = S.header.color = null; refreshPanel(); draw(); save(); };
-on('dTitle', 'input', () => { sel().title = $('dTitle').value; $('dayName').textContent = sel().title; $('tpName').textContent = sel().title; });
+on('dTitle', 'input', () => { sel().title = $('dTitle').value; $('dayName').textContent = sel().title; });
 on('dText', 'input', () => sel().text = $('dText').value);
 on('dBorderColor', 'input', () => sel().borderColor = $('dBorderColor').value);
 on('dBorderW', 'input', () => sel().borderW = Math.max(0, +$('dBorderW').value || 0));
@@ -204,22 +203,27 @@ $('sameColor').onclick = () => {
 $('dReset').onclick = () => { const d = sel(); d.font = d.size = d.color = d.tFont = d.tSize = d.tColor = null; refreshPanel(); draw(); save(); };
 window.api.onMenu(async action => {
   if (action === 'export') return doExport();
-  if (action === 'text-style') { $('textPanel').hidden = !$('textPanel').hidden; return; }
+  if (action === 'box') { $('boxPanel').hidden = !$('boxPanel').hidden; return; }
   if (action === 'bg-upload') return pickImage(v => S.bgImage = v);
   if (action === 'bg-clear') { S.bgImage = null; draw(); save(); return; }
   const d = sel();
   if (!d) { alert('Click a day (or the header) on the canvas first.'); return; }
-  if (action === 'day-upload') pickImage((v, all) => { if (all) S.days.forEach(o => { o.bgImage = v; o.bgFit = d.bgFit; o.boxColor = d.boxColor; o.opacity = d.opacity; o.borderColor = d.borderColor; o.borderW = d.borderW; o.borderOp = d.borderOp; }); else d.bgImage = v; }, !d.isHeader && d.id !== 'header');
-  if (action === 'day-clear') {
-    const isHeader = d.id === 'header';
-    const choice = isHeader ? 'one' : await window.api.confirmClearAll();
-    if (choice === 'cancel') return;
-    if (choice === 'all') S.days.forEach(o => o.bgImage = null); else d.bgImage = null;
-    draw(); save();
-  }
+  if (action === 'day-upload') uploadDay(d);
+  if (action === 'day-clear') clearDay(d);
 });
+function uploadDay(d) {
+  pickImage((v, all) => { if (all) S.days.forEach(o => { o.bgImage = v; o.bgFit = d.bgFit; o.boxColor = d.boxColor; o.opacity = d.opacity; o.borderColor = d.borderColor; o.borderW = d.borderW; o.borderOp = d.borderOp; }); else d.bgImage = v; }, d.id !== 'header');
+}
+async function clearDay(d) {
+  const choice = d.id === 'header' ? 'one' : await window.api.confirmClearAll();
+  if (choice === 'cancel') return;
+  if (choice === 'all') S.days.forEach(o => o.bgImage = null); else d.bgImage = null;
+  draw(); save();
+}
+$('dUpload').onclick = () => { const d = sel(); if (d) uploadDay(d); };
+$('dClear').onclick = () => { const d = sel(); if (d) clearDay(d); };
 $('export').onclick = doExport;
-$('tpClose').onclick = () => $('textPanel').hidden = true;
+$('tpClose').onclick = () => $('boxPanel').hidden = true;
 async function doExport() {
   draw();
   const p = await window.api.savePng(canvas.toDataURL('image/png'));
