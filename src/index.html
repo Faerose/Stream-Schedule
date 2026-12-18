@@ -6,7 +6,7 @@
 <aside id="panel">
   <h1>Stream Schedule</h1>
   <button id="export" class="primary">Export PNG</button>
-  <p class="hint">Use the <b>Canvas</b> menu (Ctrl+K) for canvas size and background, the <b>Header</b> menu (Ctrl+H) for the header box, the <b>Days</b> menu (Ctrl+B) for per-day options, and the <b>Image</b> menu (Ctrl+I) for a movable PNG overlay.</p>
+  <p class="hint">Use the <b>Canvas</b> menu (Ctrl+K) for canvas size and background, the <b>Header</b> menu (Ctrl+H) for the header box, the <b>Days</b> menu (Ctrl+B) for per-day options, the <b>Books</b> menu (Ctrl+L) for your book list, and the <b>Image</b> menu (Ctrl+I) for a movable PNG overlay.</p>
 <div id="boxPanel" class="fpanel" hidden>
   <div class="tp-head"><strong>Days</strong><button id="tpClose" title="Close">✕</button></div>
   <h2>Default text (all days)</h2>
@@ -31,6 +31,13 @@
     <div class="fstyle" data-role="t"></div>
     <button id="sameTextColor">Use these text colors &amp; styles for all days</button>
     <button id="dReset">Use default text style</button>
+    <h3>Book</h3>
+    <label>Book title <input id="bkTitle" list="bkList" autocomplete="off"></label>
+    <datalist id="bkList"></datalist>
+    <label>Author <input id="bkAuthor"></label>
+    <div class="checks"><label><input type="checkbox" id="bkOwned"> Owned</label> <label><input type="checkbox" id="bkKindle"> Kindle+</label></div>
+    <div class="row"><button id="bkSave">Save to book list</button><button id="bkClear">Clear book</button></div>
+    <p class="hint">Pick a title from your book list to fill in the rest. This replaces the day's details text.</p>
     <h3>Size &amp; position</h3>
     <label>Width (px) <input type="number" id="dW" min="60"></label>
     <label>Height (px) <input type="number" id="dH" min="60"></label>
@@ -62,6 +69,16 @@
     <div class="row"><button id="dUpload">Upload…</button><button id="dClear">Clear</button></div>
   </div>
   <p class="hint" id="dayHint">Click a day on the canvas. Drag to move, drag the corner handles to resize.</p>
+</div>
+<div id="booksPanel" class="fpanel" hidden>
+  <div class="tp-head"><strong>Books</strong><button id="bpClose" title="Close">✕</button></div>
+  <label>Title <input id="nbTitle" autocomplete="off"></label>
+  <label>Author <input id="nbAuthor"></label>
+  <div class="checks"><label><input type="checkbox" id="nbOwned"> Owned</label> <label><input type="checkbox" id="nbKindle"> Kindle+</label></div>
+  <button id="nbAdd">Add to list</button>
+  <h3>My books</h3>
+  <div id="bookRows"></div>
+  <p class="hint" id="bookHint">Your list of books you own or want to read. Select a day, then use a book here or pick one in the Days menu.</p>
 </div>
 <div id="headerPanel" class="fpanel" hidden>
   <div class="tp-head"><strong>Header</strong><button id="hpClose" title="Close">✕</button></div>

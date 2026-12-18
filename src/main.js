@@ -102,6 +102,9 @@ function buildMenu() {
       { label: 'Upload Background for Selected Day…', click: () => send('day-upload') },
       { label: 'Clear Background of Selected Day', click: () => send('day-clear') }
     ] },
+    { label: 'Books', submenu: [
+      { label: 'Book List…', accelerator: 'CmdOrCtrl+L', click: () => send('books') }
+    ] },
     { label: 'Image', submenu: [
       { label: 'Image Options…', accelerator: 'CmdOrCtrl+I', click: () => send('image') },
       { type: 'separator' },

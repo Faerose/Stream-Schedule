@@ -19,6 +19,7 @@ function defaultState() {
 }
 let S = defaultState();
 try { const saved = localStorage.getItem('streamSchedule'); if (saved) { const p = JSON.parse(saved); if (p.v === 2) S = Object.assign(defaultState(), p); } } catch (e) {}
+if (!Array.isArray(S.books)) S.books = [];
 const save = () => { try { localStorage.setItem('streamSchedule', JSON.stringify(S)); } catch (e) {} };
 
 // ---- text styles (bold / italic / outline / shadow) ----
@@ -342,7 +343,7 @@ function fillBox(p, d) {
   fillShadow(p, d);
   $(p + 'dBox').value = d.boxColor; $(p + 'dOpacity').value = d.opacity;
 }
-function refreshPanel() {
+let refreshPanel = function () {
   $('stageSize').value = `${S.w}x${S.h}`; $('bgColor').value = S.bgColor; $('bgFit').value = S.bgFit || 'stretch';
   fillFontSelect($('font'), S.font, false); $('fontSize').value = S.size; $('fontColor').value = S.color; fillStyle('', 'def', S);
   fillBox('h_', S.header);
@@ -350,7 +351,7 @@ function refreshPanel() {
   const d = selDay();
   $('dayControls').hidden = !d; $('dayHint').hidden = !!d; $('dayName').textContent = d ? d.title : 'none';
   if (d) fillBox('', d);
-}
+};
 const on = (id, ev, fn) => $(id).addEventListener(ev, () => { fn(); draw(); save(); });
 on('stageSize', 'change', () => { const [w, h] = $('stageSize').value.split('x').map(Number);
   const kx = w / S.w, ky = h / S.h; items().forEach(d => { d.x *= kx; d.w *= kx; d.y *= ky; d.h *= ky; if (d.ttl) { d.ttl.x *= kx; d.ttl.w *= kx; d.ttl.y *= ky; } if (d.det) { d.det.x *= kx; d.det.w *= kx; d.det.y *= ky; d.det.h *= ky; } });
@@ -421,11 +422,12 @@ $('sameColor').onclick = () => {
 };
 window.api.onMenu(async action => {
   if (action === 'export') return doExport();
-  const togglePanel = id => { ['boxPanel', 'headerPanel', 'canvasPanel', 'imagePanel'].forEach(p => { if (p !== id) $(p).hidden = true; }); $(id).hidden = !$(id).hidden; };
+  const togglePanel = id => { ['boxPanel', 'headerPanel', 'canvasPanel', 'imagePanel', 'booksPanel'].forEach(p => { if (p !== id) $(p).hidden = true; }); $(id).hidden = !$(id).hidden; };
   if (action === 'box') return togglePanel('boxPanel');
   if (action === 'header') return togglePanel('headerPanel');
   if (action === 'canvas') return togglePanel('canvasPanel');
   if (action === 'image') return togglePanel('imagePanel');
+  if (action === 'books') return togglePanel('booksPanel');
   if (action === 'image-upload') return uploadImage();
   if (action === 'image-clear') return removeImage();
   if (action === 'header-upload') return uploadDay(S.header);
@@ -491,6 +493,59 @@ function refreshFonts() {
   $('fontStatus').textContent = found ? `${found} installed fonts available.` : 'Could not read installed fonts (' + (err || 'unknown error') + '). Showing a basic list.';
   refreshFonts();
 })();
+
+
+// ---- book list (owned / Kindle+) ----
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const bookText = b => [b.title, b.author ? 'by ' + b.author : '', [b.owned ? 'Owned' : '', b.kindle ? 'Kindle+' : ''].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
+const findBook = t => S.books.find(b => b.title.toLowerCase() === String(t).trim().toLowerCase());
+function applyBook(d, b) { // writes the book into the day's details text
+  d.book = { title: b.title, author: b.author || '', owned: !!b.owned, kindle: !!b.kindle };
+  d.text = b.title || b.author ? bookText(d.book) : '';
+  $('dText').value = d.text; draw(); save();
+}
+function fillBook(d) {
+  const b = d.book || { title: '', author: '', owned: false, kindle: false };
+  $('bkTitle').value = b.title; $('bkAuthor').value = b.author; $('bkOwned').checked = b.owned; $('bkKindle').checked = b.kindle;
+}
+function renderBooks() {
+  $('bkList').innerHTML = S.books.map(b => `<option value="${esc(b.title)}">${esc(b.author)}</option>`).join('');
+  $('bookHint').hidden = S.books.length > 0;
+  const rows = $('bookRows'); rows.innerHTML = '';
+  S.books.forEach((b, i) => {
+    const r = document.createElement('div'); r.className = 'bookrow';
+    r.innerHTML = `<div class="bt"><b>${esc(b.title)}</b>${b.author ? ' <span>by ' + esc(b.author) + '</span>' : ''}</div>` +
+      `<label><input type="checkbox" data-k="owned"${b.owned ? ' checked' : ''}> Owned</label> <label><input type="checkbox" data-k="kindle"${b.kindle ? ' checked' : ''}> Kindle+</label>` +
+      `<div class="row"><button data-a="use">Use on selected day</button><button data-a="del">Remove</button></div>`;
+    r.querySelectorAll('input').forEach(el => el.addEventListener('input', () => { b[el.dataset.k] = el.checked; save(); }));
+    r.querySelector('[data-a=use]').onclick = () => { const d = selDay(); if (!d) return alert('Click a day on the canvas first.'); applyBook(d, b); fillBook(d); };
+    r.querySelector('[data-a=del]').onclick = () => { S.books.splice(i, 1); renderBooks(); save(); };
+    rows.appendChild(r);
+  });
+}
+function upsertBook(b) {
+  b.title = b.title.trim(); if (!b.title) return;
+  const e = findBook(b.title);
+  if (e) Object.assign(e, b); else S.books.push({ id: Date.now() + Math.random(), ...b });
+  S.books.sort((x, y) => x.title.localeCompare(y.title)); renderBooks(); save();
+}
+$('nbAdd').onclick = () => {
+  const b = { title: $('nbTitle').value, author: $('nbAuthor').value.trim(), owned: $('nbOwned').checked, kindle: $('nbKindle').checked };
+  if (!b.title.trim()) return; upsertBook(b);
+  $('nbTitle').value = $('nbAuthor').value = ''; $('nbOwned').checked = $('nbKindle').checked = false;
+};
+const dayBook = () => ({ title: $('bkTitle').value, author: $('bkAuthor').value, owned: $('bkOwned').checked, kindle: $('bkKindle').checked });
+['bkTitle', 'bkAuthor', 'bkOwned', 'bkKindle'].forEach(id => $(id).addEventListener('input', () => {
+  const d = selDay(); if (!d) return;
+  if (id === 'bkTitle') { const m = findBook($('bkTitle').value); if (m) { $('bkAuthor').value = m.author; $('bkOwned').checked = m.owned; $('bkKindle').checked = m.kindle; } }
+  applyBook(d, dayBook());
+}));
+$('bkSave').onclick = () => upsertBook(dayBook());
+$('bkClear').onclick = () => { const d = selDay(); if (!d) return; d.book = null; d.text = ''; $('dText').value = ''; fillBook(d); draw(); save(); };
+$('bpClose').onclick = () => $('booksPanel').hidden = true;
+const baseRefresh = refreshPanel;
+refreshPanel = function () { baseRefresh(); const d = selDay(); if (d) fillBook(d); };
+renderBooks();
 
 refreshPanel(); layout(); draw();
 })();

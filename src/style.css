@@ -40,3 +40,8 @@ label input[type=checkbox]{width:auto!important}
 .fs .sub label input[type=number]{width:70px!important}
 .det.ttl{outline-color:#29b6f6}
 .det.ttl .h{background:#29b6f6}
+
+.checks{display:flex;gap:12px;margin:4px 0}
+.bookrow{padding:6px 0;border-top:1px solid #3a3a46}
+.bookrow .bt span{color:#aaa}
+.bookrow label{display:inline-flex;gap:4px;margin:2px 8px 2px 0}
