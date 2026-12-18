@@ -5,10 +5,9 @@
 <body>
 <aside id="panel">
   <h1>Stream Schedule</h1>
+  <section><h2>Header box</h2><div id="headerControls"></div></section>
   <button id="export" class="primary">Export PNG</button>
-
-
-  <p class="hint">Use the <b>Canvas</b> menu (Ctrl+K) for canvas size and background, and the <b>Days</b> menu (Ctrl+B) for all per-day options.</p>
+  <p class="hint">Use the <b>Canvas</b> menu (Ctrl+K) for canvas size and background, and the <b>Days</b> menu (Ctrl+B) for per-day options.</p>
 </aside>
 <main id="workspace"><div id="stageWrap"><canvas id="stage"></canvas><div id="overlay"></div></div></main>
 <div id="boxPanel" class="fpanel" hidden>
@@ -22,7 +21,7 @@
   <h2>Selected day: <span id="dayName">none</span></h2>
   <div id="dayControls" hidden>
     <h3>Text</h3>
-    <label>Title / header text <input id="dTitle"></label>
+    <label>Title text <input id="dTitle"></label>
     <label>Details <textarea id="dText" rows="3"></textarea></label>
     <label>Title font <select id="dFont"></select></label>
     <label>Title size <input type="number" id="dSize" min="8" max="400"></label>
@@ -49,7 +48,7 @@
     <label>Image fit <select id="dFit"><option value="stretch">Fit to space (stretch)</option><option value="cover">Fill (crop edges)</option><option value="contain">Keep proportions (letterbox)</option></select></label>
     <div class="row"><button id="dUpload">Upload…</button><button id="dClear">Clear</button></div>
   </div>
-  <p class="hint" id="dayHint">Click a day or the header on the canvas. Drag to move, drag the corner handles to resize.</p>
+  <p class="hint" id="dayHint">Click a day on the canvas. Drag to move, drag the corner handles to resize.</p>
 </div>
 <div id="canvasPanel" class="fpanel" hidden>
   <div class="tp-head"><strong>Canvas</strong><button id="cpClose" title="Close">✕</button></div>  
