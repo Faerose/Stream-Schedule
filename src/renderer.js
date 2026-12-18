@@ -71,11 +71,24 @@ function drawDay(d) {
   ctx.font = `bold ${size}px "${font}"`;
   for (const l of wrapLines(d.title, maxW)) { ctx.fillText(l, cx, y, maxW); y += size * 1.25; }
   y += size * 0.4;
+  const t = detRect(d, y - d.y);
   const tFont = d.tFont || font, tSize = d.tSize || Math.round(size * 0.8);
   ctx.fillStyle = d.tColor || color;
   ctx.font = `${tSize}px "${tFont}"`;
-  for (const l of wrapLines(d.text, maxW)) { ctx.fillText(l, cx, y, maxW); y += tSize * 1.25; }
+  ctx.save(); ctx.beginPath(); ctx.rect(d.x + t.x, d.y + t.y, t.w, t.h); ctx.clip();
+  const dMax = Math.max(10, t.w - 24); let ty = d.y + t.y;
+  for (const l of wrapLines(d.text, dMax)) { ctx.fillText(l, d.x + t.x + t.w / 2, ty, dMax); ty += tSize * 1.25; }
+  ctx.restore();
 }
+// Details box rect, relative to its day box. Until moved/resized it follows the default spot under the title.
+function detRect(d, titleBottom) {
+  if (d.det) return d.det;
+  const y = titleBottom ?? d._autoY ?? 100;
+  d._autoY = y;
+  return { x: 12, y, w: Math.max(10, d.w - 24), h: Math.max(10, d.h - y - 12) };
+}
+const detOf = d => { const t = detRect(d); return d.det || { ...t }; };
+const ownDet = d => d.det || (d.det = { ...detRect(d) });
 const items = () => [S.header, ...S.days];
 function draw() {
   if (canvas.width !== S.w) canvas.width = S.w;
@@ -102,13 +115,22 @@ function placeBoxes() {
     el.className = 'day' + (S.sel === d.id ? ' sel' : '');
     Object.assign(el.style, { left: d.x * k + 'px', top: d.y * k + 'px', width: d.w * k + 'px', height: d.h * k + 'px' });
     ['nw', 'ne', 'sw', 'se'].forEach(c => { const h = document.createElement('div'); h.className = 'h ' + c; h.dataset.c = c; el.appendChild(h); });
-    el.addEventListener('pointerdown', e => startDrag(e, d, e.target.dataset.c || null));
+    el.addEventListener('pointerdown', e => startDrag(e, d, e.target.dataset.c || null, false));
     overlay.appendChild(el);
+    if (S.sel === d.id) {
+      const t = detOf(d), de = document.createElement('div');
+      de.className = 'det'; de.title = 'Details box: drag to move, drag corners to resize';
+      Object.assign(de.style, { left: (d.x + t.x) * k + 'px', top: (d.y + t.y) * k + 'px', width: t.w * k + 'px', height: t.h * k + 'px' });
+      ['nw', 'ne', 'sw', 'se'].forEach(c => { const h = document.createElement('div'); h.className = 'h ' + c; h.dataset.c = c; de.appendChild(h); });
+      de.addEventListener('pointerdown', e => { e.stopPropagation(); startDrag(e, d, e.target.dataset.c || null, true); });
+      overlay.appendChild(de);
+    }
   });
 }
-function startDrag(e, d, corner) {
-  e.preventDefault(); select(d.id);
-  const k = scale(), sx = e.clientX, sy = e.clientY, o = { x: d.x, y: d.y, w: d.w, h: d.h }, MIN = 60;
+function startDrag(e, owner, corner, isDet) {
+  e.preventDefault(); if (S.sel !== owner.id) select(owner.id);
+  const d = isDet ? ownDet(owner) : owner;
+  const k = scale(), sx = e.clientX, sy = e.clientY, o = { x: d.x, y: d.y, w: d.w, h: d.h }, MIN = isDet ? 20 : 60;
   const move = ev => {
     const dx = (ev.clientX - sx) / k, dy = (ev.clientY - sy) / k;
     if (!corner) { d.x = o.x + dx; d.y = o.y + dy; }
@@ -118,7 +140,7 @@ function startDrag(e, d, corner) {
       if (corner.includes('w')) { const w = Math.max(MIN, o.w - dx); d.x = o.x + o.w - w; d.w = w; }
       if (corner.includes('n')) { const h = Math.max(MIN, o.h - dy); d.y = o.y + o.h - h; d.h = h; }
     }
-    draw(); placeBoxes(); syncGeom(d);
+    draw(); placeBoxes(); syncGeom(owner);
   };
   const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); save(); };
   addEventListener('pointermove', move); addEventListener('pointerup', up);
@@ -143,6 +165,9 @@ function syncGeom(d) {
   const p = isHdr(d) ? 'h_' : '';
   $(p + 'dW').value = Math.round(d.w); $(p + 'dH').value = Math.round(d.h);
   $(p + 'dX').value = Math.round(d.x); $(p + 'dY').value = Math.round(d.y);
+  const t = detOf(d);
+  $(p + 'tW').value = Math.round(t.w); $(p + 'tH').value = Math.round(t.h);
+  $(p + 'tX').value = Math.round(t.x); $(p + 'tY').value = Math.round(t.y);
 }
 function fillBox(p, d) {
   $(p + 'dTitle').value = d.title; $(p + 'dText').value = d.text;
@@ -164,7 +189,7 @@ function refreshPanel() {
 }
 const on = (id, ev, fn) => $(id).addEventListener(ev, () => { fn(); draw(); save(); });
 on('stageSize', 'change', () => { const [w, h] = $('stageSize').value.split('x').map(Number);
-  const kx = w / S.w, ky = h / S.h; items().forEach(d => { d.x *= kx; d.w *= kx; d.y *= ky; d.h *= ky; });
+  const kx = w / S.w, ky = h / S.h; items().forEach(d => { d.x *= kx; d.w *= kx; d.y *= ky; d.h *= ky; if (d.det) { d.det.x *= kx; d.det.w *= kx; d.det.y *= ky; d.det.h *= ky; } });
   S.w = w; S.h = h; layout(); });
 on('bgColor', 'input', () => S.bgColor = $('bgColor').value);
 on('bgFit', 'change', () => S.bgFit = $('bgFit').value);
@@ -193,6 +218,11 @@ function bindBox(p, get) {
     const d = get(), n = parseFloat(v(id)); if (!d || isNaN(n)) return;
     d[key] = Math.max(min, n); draw(); placeBoxes(); save();
   }));
+  [['tW', 'w', 20], ['tH', 'h', 20], ['tX', 'x', -99999], ['tY', 'y', -99999]].forEach(([id, key, min]) => $(p + id).addEventListener('input', () => {
+    const d = get(), n = parseFloat(v(id)); if (!d || isNaN(n)) return;
+    ownDet(d)[key] = Math.max(min, n); draw(); placeBoxes(); save();
+  }));
+  $(p + 'tAuto').onclick = () => { const d = get(); if (!d) return; d.det = null; draw(); syncGeom(d); placeBoxes(); save(); };
   $(p + 'dReset').onclick = () => { const d = get(); if (!d) return; d.font = d.size = d.color = d.tFont = d.tSize = d.tColor = null; refreshPanel(); draw(); save(); };
   $(p + 'dUpload').onclick = () => { const d = get(); if (d) uploadDay(d); };
   $(p + 'dClear').onclick = () => { const d = get(); if (d) clearDay(d); };
@@ -203,7 +233,7 @@ $('headerControls').innerHTML = $('dayControls').innerHTML.replace(/ id="(\w+)"/
 bindBox('', selDay); bindBox('h_', () => S.header);
 $('sameSize').onclick = () => {
   const d = selDay(); if (!d) return;
-  S.days.forEach(o => { o.w = d.w; o.h = d.h; });
+  S.days.forEach(o => { o.w = d.w; o.h = d.h; o.det = d.det ? { ...d.det } : null; });
   draw(); placeBoxes(); save();
 };
 $('sameTextColor').onclick = () => {

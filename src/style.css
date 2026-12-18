@@ -28,3 +28,6 @@ button:hover{background:#4a4a5a}button.primary{background:#7c4dff;border-color:#
 .tp-head button{margin:0;padding:2px 8px}
 
 h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#888;margin:14px 0 4px;border-top:1px solid #4a4a58;padding-top:10px}
+
+.det{position:absolute;cursor:move;outline:2px dashed #ffb300}
+.det .h{background:#ffb300;display:block}
