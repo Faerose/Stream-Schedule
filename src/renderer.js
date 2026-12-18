@@ -46,6 +46,32 @@ function drawText(t, x, y, maxW, st) {
   ctx.restore();
 }
 
+// ---- drop shadow for boxes and the image: on/off, color, X, Y, blur, opacity (keys live on the box / image object) ----
+const SH = [['shOn','On','c',false],['shColor','C','v','#000000'],['shX','X','n',6],['shY','Y','n',6],['shBlur','B','n',12],['shOp','O','n',0.6]];
+const SH_KEYS = SH.map(([k]) => k);
+const shv = (o, k) => o[k] ?? SH.find(a => a[0] === k)[3];
+const copyShadow = (to, from) => SH_KEYS.forEach(k => to[k] = from[k]);
+function rgba(hex, a) { const n = parseInt(String(hex).slice(1), 16) || 0; return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
+function applyShadow(o) {
+  ctx.shadowColor = rgba(shv(o, 'shColor'), shv(o, 'shOp')); ctx.shadowOffsetX = shv(o, 'shX'); ctx.shadowOffsetY = shv(o, 'shY'); ctx.shadowBlur = Math.max(0, shv(o, 'shBlur'));
+}
+function shadowHTML(pfx) {
+  const n = (k, label, extra) => `<label>${label} <input type="number" id="${pfx}${k}" ${extra}></label>`;
+  return `<label><input type="checkbox" id="${pfx}shOn"> Shadow</label><label>Shadow color <input type="color" id="${pfx}shC"></label>` +
+    n('shX', 'Shadow X', 'step="1"') + n('shY', 'Shadow Y', 'step="1"') + n('shB', 'Shadow blur', 'min="0" step="1"') +
+    `<label>Shadow opacity <input type="range" id="${pfx}shO" min="0" max="1" step="0.05"></label>`;
+}
+function fillShadow(pfx, o) {
+  SH.forEach(([k, id, kind]) => { const el = $(pfx + 'sh' + id), v = shv(o, k); if (kind === 'c') el.checked = v; else el.value = v; });
+}
+function bindShadow(pfx, get, after) {
+  SH.forEach(([k, id, kind]) => $(pfx + 'sh' + id).addEventListener('input', () => {
+    const o = get(); if (!o) return; const el = $(pfx + 'sh' + id);
+    const v = kind === 'c' ? el.checked : kind === 'v' ? el.value : parseFloat(el.value); if (v !== v) return;
+    o[k] = v; (after || (() => {}))(); draw(); save();
+  }));
+}
+
 function loadImg(src) {
   if (!src) return null;
   let e = imgCache.get(src);
@@ -79,6 +105,10 @@ function wrapLines(text, maxW) {
 }
 function drawDay(d) {
   const r = 16;
+  if (shv(d, 'shOn')) { // shadow only outside the box so a see-through box doesn't show it underneath
+    ctx.save(); ctx.beginPath(); ctx.rect(-1e5, -1e5, 2e5, 2e5); ctx.roundRect(d.x, d.y, d.w, d.h, r); ctx.clip('evenodd');
+    applyShadow(d); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect(d.x, d.y, d.w, d.h, r); ctx.fill(); ctx.restore();
+  }
   ctx.save();
   ctx.beginPath(); ctx.roundRect(d.x, d.y, d.w, d.h, r); ctx.clip();
   ctx.globalAlpha = d.opacity; ctx.fillStyle = d.boxColor; ctx.fillRect(d.x, d.y, d.w, d.h);
@@ -123,7 +153,7 @@ function draw() {
   ctx.fillStyle = S.bgColor; ctx.fillRect(0, 0, S.w, S.h);
   const bg = loadImg(S.bgImage); if (bg) fit(bg, 0, 0, S.w, S.h, S.bgFit || 'stretch');
   items().forEach(drawDay);
-  if (S.image) { const im = loadImg(S.image.src); if (im) ctx.drawImage(im, S.image.x, S.image.y, S.image.w, S.image.h); }
+  if (S.image) { const im = loadImg(S.image.src); if (im) { ctx.save(); if (shv(S.image, 'shOn')) applyShadow(S.image); ctx.drawImage(im, S.image.x, S.image.y, S.image.w, S.image.h); ctx.restore(); } }
 }
 
 // ---- overlay (drag / resize) ----
@@ -192,6 +222,8 @@ function styleHTML(role) {
     `<div class="sub"><label>Outline color <input type="color" id="${role}OutC"></label>${num('OutW', 'Outline width', 0)}</div>` +
     `<div class="sub"><label>Shadow color <input type="color" id="${role}ShdC"></label>${num('ShdX', 'Shadow X', -200)}${num('ShdY', 'Shadow Y', -200)}${num('ShdB', 'Shadow blur', 0)}</div></div>`;
 }
+$('dayShadow').innerHTML = shadowHTML('');
+$('imgShadow').innerHTML = shadowHTML('i');
 document.querySelectorAll('.fstyle').forEach(e => e.innerHTML = styleHTML(e.dataset.role));
 function fillStyle(p, role, obj) {
   STYLE.forEach(([n, id, kind]) => { const el = $(p + role + id), v = role === 'def' ? (obj[n] ?? DEF[n]) : stv(obj, role, n);
@@ -233,6 +265,7 @@ function syncGeom(d) {
 function syncImage() {
   const m = S.image; $('imgControls').hidden = !m; $('imgHint').hidden = !!m;
   if (!m) return;
+  fillShadow('i', m);
   $('iW').value = Math.round(m.w); $('iH').value = Math.round(m.h); $('iX').value = Math.round(m.x); $('iY').value = Math.round(m.y);
 }
 function uploadImage() {
@@ -254,6 +287,7 @@ function removeImage() { S.image = null; if (S.sel === 'image') S.sel = null; sy
   const n = parseFloat($(id).value); if (!S.image || isNaN(n)) return;
   S.image[key] = Math.max(min, n); draw(); placeBoxes(); save();
 }));
+bindShadow('i', () => S.image);
 $('iUpload').onclick = uploadImage; $('iClear').onclick = removeImage;
 $('ipClose').onclick = () => $('imagePanel').hidden = true;
 function fillBox(p, d) {
@@ -265,6 +299,7 @@ function fillBox(p, d) {
   syncGeom(d);
   $(p + 'dBorderColor').value = d.borderColor || '#ffffff'; $(p + 'dBorderW').value = d.borderW || 0; $(p + 'dBorderOp').value = d.borderOp ?? 1;
   $(p + 'dFit').value = d.bgFit || 'stretch';
+  fillShadow(p, d);
   $(p + 'dBox').value = d.boxColor; $(p + 'dOpacity').value = d.opacity;
 }
 function refreshPanel() {
@@ -291,7 +326,7 @@ function bindBox(p, get) {
   const o = (id, ev, fn) => $(p + id).addEventListener(ev, () => { const d = get(); if (!d) return; fn(d); draw(); save(); });
   const v = id => $(p + id).value;
   o('dTitle', 'input', d => { d.title = v('dTitle'); if (!p) $('dayName').textContent = d.title; });
-  bindStyle(p, 'd', get); bindStyle(p, 't', get);
+  bindStyle(p, 'd', get); bindStyle(p, 't', get); bindShadow(p, get);
   o('dText', 'input', d => d.text = v('dText'));
   o('dFit', 'change', d => d.bgFit = v('dFit'));
   o('dBorderColor', 'input', d => d.borderColor = v('dBorderColor'));
@@ -335,7 +370,7 @@ $('sameTextColor').onclick = () => {
 };
 $('sameColor').onclick = () => {
   const d = selDay(); if (!d) return;
-  S.days.forEach(o => { o.boxColor = d.boxColor; o.opacity = d.opacity; o.borderColor = d.borderColor; o.borderW = d.borderW; o.borderOp = d.borderOp; });
+  S.days.forEach(o => { o.boxColor = d.boxColor; o.opacity = d.opacity; o.borderColor = d.borderColor; o.borderW = d.borderW; o.borderOp = d.borderOp; copyShadow(o, d); });
   draw(); save();
 };
 window.api.onMenu(async action => {
@@ -357,7 +392,7 @@ window.api.onMenu(async action => {
   if (action === 'day-clear') clearDay(d);
 });
 function uploadDay(d) {
-  pickImage((v, all) => { if (all) S.days.forEach(o => { o.bgImage = v; o.bgFit = d.bgFit; o.boxColor = d.boxColor; o.opacity = d.opacity; o.borderColor = d.borderColor; o.borderW = d.borderW; o.borderOp = d.borderOp; }); else d.bgImage = v; }, d.id !== 'header');
+  pickImage((v, all) => { if (all) S.days.forEach(o => { o.bgImage = v; o.bgFit = d.bgFit; o.boxColor = d.boxColor; o.opacity = d.opacity; o.borderColor = d.borderColor; o.borderW = d.borderW; o.borderOp = d.borderOp; copyShadow(o, d); }); else d.bgImage = v; }, d.id !== 'header');
 }
 async function clearDay(d) {
   const choice = d.id === 'header' ? 'one' : await window.api.confirmClearAll();
