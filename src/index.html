@@ -16,6 +16,7 @@
   <p class="hint" id="fontStatus"></p>
   <label>Size <input type="number" id="fontSize" min="8" max="400"></label>
   <label>Color <input type="color" id="fontColor"></label>
+  <div class="fstyle" data-role="def"></div>
   <button id="applyAll">Apply to all days</button>
   <h2>Selected day: <span id="dayName">none</span></h2>
   <div id="dayControls" hidden>
@@ -25,10 +26,12 @@
     <label>Title font <select id="dFont"></select></label>
     <label>Title size <input type="number" id="dSize" min="8" max="400"></label>
     <label>Title color <input type="color" id="dColor"></label>
+    <div class="fstyle" data-role="d"></div>
     <label>Details font <select id="tFont"></select></label>
     <label>Details size <input type="number" id="tSize" min="8" max="400" placeholder="auto"></label>
     <label>Details color <input type="color" id="tColor"></label>
-    <button id="sameTextColor">Use these text colors for all days</button>
+    <div class="fstyle" data-role="t"></div>
+    <button id="sameTextColor">Use these text colors &amp; styles for all days</button>
     <button id="dReset">Use default text style</button>
     <h3>Size &amp; position</h3>
     <label>Width (px) <input type="number" id="dW" min="60"></label>

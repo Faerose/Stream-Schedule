@@ -31,3 +31,10 @@ h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#888;margi
 
 .det{position:absolute;cursor:move;outline:2px dashed #ffb300}
 .det .h{background:#ffb300;display:block}
+
+label input[type=checkbox]{width:auto!important}
+.fs{margin:4px 0 8px;padding:6px 8px;background:#23232b;border-radius:6px}
+.fs .checks{display:flex;gap:10px;flex-wrap:wrap}
+.fs .checks label{margin:2px 0;gap:4px}
+.fs .sub{margin-top:4px;padding-top:4px;border-top:1px solid #3a3a46}
+.fs .sub label input[type=number]{width:70px!important}

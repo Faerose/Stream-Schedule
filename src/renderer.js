@@ -21,6 +21,31 @@ let S = defaultState();
 try { const saved = localStorage.getItem('streamSchedule'); if (saved) { const p = JSON.parse(saved); if (p.v === 2) S = Object.assign(defaultState(), p); } } catch (e) {}
 const save = () => { try { localStorage.setItem('streamSchedule', JSON.stringify(S)); } catch (e) {} };
 
+// ---- text styles (bold / italic / outline / shadow) ----
+// [data key, id suffix, kind]; details-role keys are prefixed with "t" (tBold, tOutlineColor, ...); defaults live on S.
+const STYLE = [['bold','Bold','c'],['italic','Italic','c'],['outline','Out','c'],['outlineColor','OutC','v'],['outlineW','OutW','n'],
+  ['shadow','Shd','c'],['shadowColor','ShdC','v'],['shadowX','ShdX','n'],['shadowY','ShdY','n'],['shadowBlur','ShdB','n']];
+const DEF = { bold: false, italic: false, outline: false, outlineColor: '#000000', outlineW: 4, shadow: false, shadowColor: '#000000', shadowX: 3, shadowY: 3, shadowBlur: 6 };
+const skey = (role, n) => role === 't' ? 't' + n[0].toUpperCase() + n.slice(1) : n;
+function stv(d, role, n) {
+  let v = d[skey(role, n)]; if (v == null) v = S[n];
+  if (v == null) v = (n === 'bold' && role === 'd') ? true : DEF[n]; // titles have always been bold
+  return v;
+}
+const styleOf = (d, role) => { const o = {}; STYLE.forEach(([n]) => o[n] = stv(d, role, n)); return o; };
+const fontStr = (st, size, font) => `${st.italic ? 'italic ' : ''}${st.bold ? 'bold ' : ''}${size}px "${font}"`;
+function drawText(t, x, y, maxW, st) {
+  ctx.save(); ctx.lineJoin = 'round';
+  const shadow = () => { ctx.shadowColor = st.shadowColor; ctx.shadowOffsetX = st.shadowX; ctx.shadowOffsetY = st.shadowY; ctx.shadowBlur = st.shadowBlur; };
+  if (st.outline && st.outlineW > 0) {
+    if (st.shadow) shadow();
+    ctx.lineWidth = st.outlineW * 2; ctx.strokeStyle = st.outlineColor; ctx.strokeText(t, x, y, maxW);
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = 0;
+  } else if (st.shadow) shadow();
+  ctx.fillText(t, x, y, maxW);
+  ctx.restore();
+}
+
 function loadImg(src) {
   if (!src) return null;
   let e = imgCache.get(src);
@@ -68,16 +93,17 @@ function drawDay(d) {
   ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   const maxW = d.w - 24, cx = d.x + d.w / 2;
   let y = d.y + 20;
-  ctx.font = `bold ${size}px "${font}"`;
-  for (const l of wrapLines(d.title, maxW)) { ctx.fillText(l, cx, y, maxW); y += size * 1.25; }
+  const ts = styleOf(d, 'd'), ds = styleOf(d, 't');
+  ctx.font = fontStr(ts, size, font);
+  for (const l of wrapLines(d.title, maxW)) { drawText(l, cx, y, maxW, ts); y += size * 1.25; }
   y += size * 0.4;
   const t = detRect(d, y - d.y);
   const tFont = d.tFont || font, tSize = d.tSize || Math.round(size * 0.8);
   ctx.fillStyle = d.tColor || color;
-  ctx.font = `${tSize}px "${tFont}"`;
+  ctx.font = fontStr(ds, tSize, tFont);
   ctx.save(); ctx.beginPath(); ctx.rect(d.x + t.x, d.y + t.y, t.w, t.h); ctx.clip();
   const dMax = Math.max(10, t.w - 24); let ty = d.y + t.y;
-  for (const l of wrapLines(d.text, dMax)) { ctx.fillText(l, d.x + t.x + t.w / 2, ty, dMax); ty += tSize * 1.25; }
+  for (const l of wrapLines(d.text, dMax)) { drawText(l, d.x + t.x + t.w / 2, ty, dMax, ds); ty += tSize * 1.25; }
   ctx.restore();
 }
 // Details box rect, relative to its day box. Until moved/resized it follows the default spot under the title.
@@ -148,6 +174,28 @@ function startDrag(e, owner, corner, isDet) {
 
 // ---- controls ----
 let pickTarget = null;
+function styleHTML(role) {
+  const c = (n, label) => `<label><input type="checkbox" id="${role}${n}"> ${label}</label>`;
+  const num = (n, label, min) => `<label>${label} <input type="number" id="${role}${n}" min="${min}" step="1"></label>`;
+  return `<div class="fs"><div class="checks">${c('Bold', 'Bold')}${c('Italic', 'Italic')}${c('Out', 'Outline')}${c('Shd', 'Shadow')}</div>` +
+    `<div class="sub"><label>Outline color <input type="color" id="${role}OutC"></label>${num('OutW', 'Outline width', 0)}</div>` +
+    `<div class="sub"><label>Shadow color <input type="color" id="${role}ShdC"></label>${num('ShdX', 'Shadow X', -200)}${num('ShdY', 'Shadow Y', -200)}${num('ShdB', 'Shadow blur', 0)}</div></div>`;
+}
+document.querySelectorAll('.fstyle').forEach(e => e.innerHTML = styleHTML(e.dataset.role));
+function fillStyle(p, role, obj) {
+  STYLE.forEach(([n, id, kind]) => { const el = $(p + role + id), v = role === 'def' ? (obj[n] ?? DEF[n]) : stv(obj, role, n);
+    if (kind === 'c') el.checked = !!v; else el.value = v; });
+}
+function bindStyle(p, role, get) {
+  STYLE.forEach(([n, id, kind]) => $(p + role + id).addEventListener('input', () => {
+    const o = get(); if (!o) return; const el = $(p + role + id);
+    let v = kind === 'c' ? el.checked : kind === 'v' ? el.value : parseFloat(el.value);
+    if (kind === 'n') { if (isNaN(v)) return; if (n === 'outlineW' || n === 'shadowBlur') v = Math.max(0, v); }
+    o[role === 'def' ? n : skey(role, n)] = v; draw(); save();
+  }));
+}
+const styleKeys = () => ['d', 't'].flatMap(r => STYLE.map(([n]) => skey(r, n)));
+const clearStyles = d => styleKeys().forEach(k => d[k] = null);
 async function pickImage(cb, askAll) {
   const r = await window.api.pickImage(askAll);
   if (r) { cb(r.data, r.all); draw(); save(); }
@@ -174,6 +222,7 @@ function fillBox(p, d) {
   fillFontSelect($(p + 'dFont'), d.font, true); fillFontSelect($(p + 'tFont'), d.tFont, true);
   $(p + 'tSize').value = d.tSize || ''; $(p + 'tColor').value = d.tColor || d.color || S.color;
   $(p + 'dSize').value = d.size || ''; $(p + 'dColor').value = d.color || S.color;
+  fillStyle(p, 'd', d); fillStyle(p, 't', d);
   syncGeom(d);
   $(p + 'dBorderColor').value = d.borderColor || '#ffffff'; $(p + 'dBorderW').value = d.borderW || 0; $(p + 'dBorderOp').value = d.borderOp ?? 1;
   $(p + 'dFit').value = d.bgFit || 'stretch';
@@ -181,7 +230,7 @@ function fillBox(p, d) {
 }
 function refreshPanel() {
   $('stageSize').value = `${S.w}x${S.h}`; $('bgColor').value = S.bgColor; $('bgFit').value = S.bgFit || 'stretch';
-  fillFontSelect($('font'), S.font, false); $('fontSize').value = S.size; $('fontColor').value = S.color;
+  fillFontSelect($('font'), S.font, false); $('fontSize').value = S.size; $('fontColor').value = S.color; fillStyle('', 'def', S);
   fillBox('h_', S.header);
   const d = selDay();
   $('dayControls').hidden = !d; $('dayHint').hidden = !!d; $('dayName').textContent = d ? d.title : 'none';
@@ -196,11 +245,13 @@ on('bgFit', 'change', () => S.bgFit = $('bgFit').value);
 on('font', 'change', () => S.font = $('font').value || 'Segoe UI');
 on('fontSize', 'input', () => S.size = +$('fontSize').value || 40);
 on('fontColor', 'input', () => S.color = $('fontColor').value);
-$('applyAll').onclick = () => { S.days.forEach(d => d.font = d.size = d.color = null); S.header.font = S.header.color = null; refreshPanel(); draw(); save(); };
+bindStyle('', 'def', () => S);
+$('applyAll').onclick = () => { S.days.forEach(d => { d.font = d.size = d.color = null; clearStyles(d); }); S.header.font = S.header.color = null; clearStyles(S.header); refreshPanel(); draw(); save(); };
 function bindBox(p, get) {
   const o = (id, ev, fn) => $(p + id).addEventListener(ev, () => { const d = get(); if (!d) return; fn(d); draw(); save(); });
   const v = id => $(p + id).value;
   o('dTitle', 'input', d => { d.title = v('dTitle'); if (!p) $('dayName').textContent = d.title; });
+  bindStyle(p, 'd', get); bindStyle(p, 't', get);
   o('dText', 'input', d => d.text = v('dText'));
   o('dFit', 'change', d => d.bgFit = v('dFit'));
   o('dBorderColor', 'input', d => d.borderColor = v('dBorderColor'));
@@ -223,7 +274,7 @@ function bindBox(p, get) {
     ownDet(d)[key] = Math.max(min, n); draw(); placeBoxes(); save();
   }));
   $(p + 'tAuto').onclick = () => { const d = get(); if (!d) return; d.det = null; draw(); syncGeom(d); placeBoxes(); save(); };
-  $(p + 'dReset').onclick = () => { const d = get(); if (!d) return; d.font = d.size = d.color = d.tFont = d.tSize = d.tColor = null; refreshPanel(); draw(); save(); };
+  $(p + 'dReset').onclick = () => { const d = get(); if (!d) return; d.font = d.size = d.color = d.tFont = d.tSize = d.tColor = null; clearStyles(d); refreshPanel(); draw(); save(); };
   $(p + 'dUpload').onclick = () => { const d = get(); if (d) uploadDay(d); };
   $(p + 'dClear').onclick = () => { const d = get(); if (d) clearDay(d); };
 }
@@ -239,7 +290,7 @@ $('sameSize').onclick = () => {
 $('sameTextColor').onclick = () => {
   const d = selDay(); if (!d) return;
   const title = d.color || S.color, details = d.tColor || title;
-  S.days.forEach(o => { o.color = title; o.tColor = details; });
+  S.days.forEach(o => { o.color = title; o.tColor = details; styleKeys().forEach(k => o[k] = d[k] ?? null); });
   draw(); save();
 };
 $('sameColor').onclick = () => {
