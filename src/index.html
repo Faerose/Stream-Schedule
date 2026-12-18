@@ -19,14 +19,6 @@
     <label>Image fit <select id="bgFit"><option value="stretch">Fit to space (stretch)</option><option value="cover">Fill (crop edges)</option><option value="contain">Keep proportions (letterbox)</option></select></label>
   </section>
 
-  <section><h2>Default text style</h2>
-    <label>Font <select id="font"></select></label>
-    <p class="hint" id="fontStatus"></p>
-    <label>Size <input type="number" id="fontSize" min="8" max="400"></label>
-    <label>Color <input type="color" id="fontColor"></label>
-    <button id="applyAll">Apply to all days</button>
-  </section>
-
   <section id="daySection"><h2>Selected block: <span id="dayName">none</span></h2>
     <div id="dayControls" hidden>
       <label>Width (px) <input type="number" id="dW" min="60"></label>
@@ -36,26 +28,39 @@
       <button id="sameSize">Make all days this size</button>
       <label>Title / header text <input id="dTitle"></label>
       <label>Details <textarea id="dText" rows="3"></textarea></label>
-      <label>Title font <select id="dFont"></select></label>
-      <label>Title size <input type="number" id="dSize" min="8" max="400"></label>
-      <label>Title color <input type="color" id="dColor"></label>
-      <label>Details font <select id="tFont"></select></label>
-      <label>Details size <input type="number" id="tSize" min="8" max="400" placeholder="auto"></label>
-      <label>Details color <input type="color" id="tColor"></label>
       <label>Box color <input type="color" id="dBox"></label>
       <label>Box opacity <input type="range" id="dOpacity" min="0" max="1" step="0.05"></label>
       <label>Border color <input type="color" id="dBorderColor"></label>
       <label>Border width <input type="number" id="dBorderW" min="0" max="60"></label>
       <label>Border opacity <input type="range" id="dBorderOp" min="0" max="1" step="0.05"></label>
-      <button id="sameTextColor">Use these text colors for all days</button>
       <button id="sameColor">Use this box color &amp; border for all days</button>
       <label>Image fit <select id="dFit"><option value="stretch">Fit to space (stretch)</option><option value="cover">Fill (crop edges)</option><option value="contain">Keep proportions (letterbox)</option></select></label>
-      <button id="dReset">Use default text style</button>
     </div>
     <p class="hint" id="dayHint">Click the header or a day on the canvas. Drag to move, drag the corner handles to resize.</p>
   </section>
 </aside>
 <main id="workspace"><div id="stageWrap"><canvas id="stage"></canvas><div id="overlay"></div></div></main>
+<div id="textPanel" hidden>
+  <div class="tp-head"><strong>Text Style</strong><button id="tpClose" title="Close">✕</button></div>
+  <h2>Default (all days)</h2>
+  <label>Font <select id="font"></select></label>
+  <p class="hint" id="fontStatus"></p>
+  <label>Size <input type="number" id="fontSize" min="8" max="400"></label>
+  <label>Color <input type="color" id="fontColor"></label>
+  <button id="applyAll">Apply to all days</button>
+  <h2>Selected block: <span id="tpName">none</span></h2>
+  <div id="tpSel" hidden>
+    <label>Title font <select id="dFont"></select></label>
+    <label>Title size <input type="number" id="dSize" min="8" max="400"></label>
+    <label>Title color <input type="color" id="dColor"></label>
+    <label>Details font <select id="tFont"></select></label>
+    <label>Details size <input type="number" id="tSize" min="8" max="400" placeholder="auto"></label>
+    <label>Details color <input type="color" id="tColor"></label>
+    <button id="sameTextColor">Use these text colors for all days</button>
+    <button id="dReset">Use default text style</button>
+  </div>
+  <p class="hint" id="tpHint">Click a day or the header on the canvas to style it.</p>
+</div>
 <input type="file" id="fileInput" accept="image/*" hidden>
 <script src="renderer.js"></script>
 </body></html>
