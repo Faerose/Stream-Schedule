@@ -6,7 +6,7 @@ const imgCache = new Map();
 
 function defaultState() {
   const s = { v: 2, w: 1920, h: 1080, bgColor: '#1b1b2f', bgImage: null,
-    font: 'Segoe UI', size: 40, color: '#ffffff', days: [], sel: null };
+    font: 'Segoe UI', size: 40, color: '#ffffff', days: [], sel: null, image: null };
   s.header = { id: 'header', x: 20, y: 30, w: 1880, h: 150, title: 'My Stream Schedule', text: '',
     bgImage: null, boxColor: '#000000', opacity: 0, font: null, size: 80, color: null };
   const gap = 20, cw = (1920 - gap * 5) / 4, ch = 400, total3 = 3 * cw + 2 * gap;
@@ -123,6 +123,7 @@ function draw() {
   ctx.fillStyle = S.bgColor; ctx.fillRect(0, 0, S.w, S.h);
   const bg = loadImg(S.bgImage); if (bg) fit(bg, 0, 0, S.w, S.h, S.bgFit || 'stretch');
   items().forEach(drawDay);
+  if (S.image) { const im = loadImg(S.image.src); if (im) ctx.drawImage(im, S.image.x, S.image.y, S.image.w, S.image.h); }
 }
 
 // ---- overlay (drag / resize) ----
@@ -152,6 +153,16 @@ function placeBoxes() {
       overlay.appendChild(de);
     }
   });
+  placeImageBox();
+}
+function placeImageBox() {
+  const m = S.image; if (!m) return;
+  const k = scale(), el = document.createElement('div');
+  el.className = 'day' + (S.sel === 'image' ? ' sel' : '');
+  Object.assign(el.style, { left: m.x * k + 'px', top: m.y * k + 'px', width: m.w * k + 'px', height: m.h * k + 'px' });
+  ['nw', 'ne', 'sw', 'se'].forEach(c => { const h = document.createElement('div'); h.className = 'h ' + c; h.dataset.c = c; el.appendChild(h); });
+  el.addEventListener('pointerdown', e => startDrag(e, m, e.target.dataset.c || null, false));
+  overlay.appendChild(el);
 }
 function startDrag(e, owner, corner, isDet) {
   e.preventDefault(); if (S.sel !== owner.id) select(owner.id);
@@ -204,12 +215,13 @@ $('fileInput').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f || !pickTarget) return;
   const r = new FileReader(); r.onload = () => { pickTarget(r.result); draw(); save(); }; r.readAsDataURL(f);
 });
-const sel = () => items().find(d => d.id === S.sel);
+const sel = () => items().find(d => d.id === S.sel) || (S.sel === 'image' ? S.image : null);
 function select(id) { S.sel = id; refreshPanel(); placeBoxes(); }
 const isHdr = d => d && d.id === 'header';
-const selDay = () => { const d = sel(); return d && !isHdr(d) ? d : null; };
+const selDay = () => { const d = sel(); return d && !isHdr(d) && d.id !== 'image' ? d : null; };
 function syncGeom(d) {
   if (!d) return;
+  if (d.id === 'image') return syncImage();
   const p = isHdr(d) ? 'h_' : '';
   $(p + 'dW').value = Math.round(d.w); $(p + 'dH').value = Math.round(d.h);
   $(p + 'dX').value = Math.round(d.x); $(p + 'dY').value = Math.round(d.y);
@@ -217,6 +229,33 @@ function syncGeom(d) {
   $(p + 'tW').value = Math.round(t.w); $(p + 'tH').value = Math.round(t.h);
   $(p + 'tX').value = Math.round(t.x); $(p + 'tY').value = Math.round(t.y);
 }
+// ---- image overlay (hidden until a picture is uploaded) ----
+function syncImage() {
+  const m = S.image; $('imgControls').hidden = !m; $('imgHint').hidden = !!m;
+  if (!m) return;
+  $('iW').value = Math.round(m.w); $('iH').value = Math.round(m.h); $('iX').value = Math.round(m.x); $('iY').value = Math.round(m.y);
+}
+function uploadImage() {
+  pickImage(src => {
+    const im = new Image();
+    im.onload = () => {
+      const r = Math.min(1, (S.w * 0.5) / im.naturalWidth, (S.h * 0.5) / im.naturalHeight);
+      const w = im.naturalWidth * r, h = im.naturalHeight * r;
+      const old = S.image;
+      S.image = old ? { ...old, src, w, h } : { src, w, h, x: (S.w - w) / 2, y: (S.h - h) / 2 };
+      S.image.id = 'image'; S.sel = 'image';
+      syncImage(); refreshPanel(); draw(); placeBoxes(); save();
+    };
+    im.src = src;
+  });
+}
+function removeImage() { S.image = null; if (S.sel === 'image') S.sel = null; syncImage(); refreshPanel(); draw(); placeBoxes(); save(); }
+[['iW', 'w', 10], ['iH', 'h', 10], ['iX', 'x', -99999], ['iY', 'y', -99999]].forEach(([id, key, min]) => $(id).addEventListener('input', () => {
+  const n = parseFloat($(id).value); if (!S.image || isNaN(n)) return;
+  S.image[key] = Math.max(min, n); draw(); placeBoxes(); save();
+}));
+$('iUpload').onclick = uploadImage; $('iClear').onclick = removeImage;
+$('ipClose').onclick = () => $('imagePanel').hidden = true;
 function fillBox(p, d) {
   $(p + 'dTitle').value = d.title; $(p + 'dText').value = d.text;
   fillFontSelect($(p + 'dFont'), d.font, true); fillFontSelect($(p + 'tFont'), d.tFont, true);
@@ -232,6 +271,7 @@ function refreshPanel() {
   $('stageSize').value = `${S.w}x${S.h}`; $('bgColor').value = S.bgColor; $('bgFit').value = S.bgFit || 'stretch';
   fillFontSelect($('font'), S.font, false); $('fontSize').value = S.size; $('fontColor').value = S.color; fillStyle('', 'def', S);
   fillBox('h_', S.header);
+  syncImage();
   const d = selDay();
   $('dayControls').hidden = !d; $('dayHint').hidden = !!d; $('dayName').textContent = d ? d.title : 'none';
   if (d) fillBox('', d);
@@ -300,10 +340,13 @@ $('sameColor').onclick = () => {
 };
 window.api.onMenu(async action => {
   if (action === 'export') return doExport();
-  const togglePanel = id => { ['boxPanel', 'headerPanel', 'canvasPanel'].forEach(p => { if (p !== id) $(p).hidden = true; }); $(id).hidden = !$(id).hidden; };
+  const togglePanel = id => { ['boxPanel', 'headerPanel', 'canvasPanel', 'imagePanel'].forEach(p => { if (p !== id) $(p).hidden = true; }); $(id).hidden = !$(id).hidden; };
   if (action === 'box') return togglePanel('boxPanel');
   if (action === 'header') return togglePanel('headerPanel');
   if (action === 'canvas') return togglePanel('canvasPanel');
+  if (action === 'image') return togglePanel('imagePanel');
+  if (action === 'image-upload') return uploadImage();
+  if (action === 'image-clear') return removeImage();
   if (action === 'header-upload') return uploadDay(S.header);
   if (action === 'header-clear') return clearDay(S.header);
   if (action === 'bg-upload') return pickImage(v => S.bgImage = v);
