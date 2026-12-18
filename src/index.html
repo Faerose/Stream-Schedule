@@ -73,7 +73,15 @@
       </select></label>
     <label>Background color <input type="color" id="bgColor"></label>
     <label>Image fit <select id="bgFit"><option value="stretch">Fit to space (stretch)</option><option value="cover">Fill (crop edges)</option><option value="contain">Keep proportions (letterbox)</option></select></label>
-  
+  <div id="bgControls" hidden>
+    <h3>Background image</h3>
+    <label>Width (px) <input type="number" id="bW" min="10"></label>
+    <label>Height (px) <input type="number" id="bH" min="10"></label>
+    <label>X position <input type="number" id="bX"></label>
+    <label>Y position <input type="number" id="bY"></label>
+    <button id="bReset">Reset to full canvas</button>
+    <p class="hint">Or click the background on the canvas: drag to move, drag the corner handles to resize.</p>
+  </div>
   <div class="row"><button id="cUpload">Upload background…</button><button id="cClear">Clear background</button></div>
 </div>
 <div id="imagePanel" class="fpanel" hidden>

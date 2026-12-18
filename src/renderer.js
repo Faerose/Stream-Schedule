@@ -145,13 +145,20 @@ function detRect(d, titleBottom) {
 }
 const detOf = d => { const t = detRect(d); return d.det || { ...t }; };
 const ownDet = d => d.det || (d.det = { ...detRect(d) });
+// Main background image rect: movable/resizable; defaults to the whole canvas.
+function bgBox() {
+  if (!S.bgImage) return null;
+  if (!S.bgRect) S.bgRect = { x: 0, y: 0, w: S.w, h: S.h };
+  S.bgRect.id = 'bg'; return S.bgRect;
+}
+const setBgImage = v => { S.bgImage = v; if (!v) { S.bgRect = null; if (S.sel === 'bg') S.sel = null; } else if (!S.bgRect) S.bgRect = { x: 0, y: 0, w: S.w, h: S.h }; syncBg(); placeBoxes(); };
 const items = () => [S.header, ...S.days];
 function draw() {
   if (canvas.width !== S.w) canvas.width = S.w;
   if (canvas.height !== S.h) canvas.height = S.h;
   ctx.clearRect(0, 0, S.w, S.h);
   ctx.fillStyle = S.bgColor; ctx.fillRect(0, 0, S.w, S.h);
-  const bg = loadImg(S.bgImage); if (bg) fit(bg, 0, 0, S.w, S.h, S.bgFit || 'stretch');
+  const bg = loadImg(S.bgImage), bb = bgBox(); if (bg && bb) fit(bg, bb.x, bb.y, bb.w, bb.h, S.bgFit || 'stretch');
   items().forEach(drawDay);
   if (S.image) { const im = loadImg(S.image.src); if (im) { ctx.save(); if (shv(S.image, 'shOn')) applyShadow(S.image); ctx.drawImage(im, S.image.x, S.image.y, S.image.w, S.image.h); ctx.restore(); } }
 }
@@ -167,6 +174,7 @@ function layout() {
 function placeBoxes() {
   const k = scale();
   overlay.innerHTML = '';
+  placeBgBox();
   items().forEach(d => {
     const el = document.createElement('div');
     el.className = 'day' + (S.sel === d.id ? ' sel' : '');
@@ -184,6 +192,20 @@ function placeBoxes() {
     }
   });
   placeImageBox();
+}
+function placeBgBox() {
+  const m = bgBox(); if (!m) return;
+  const k = scale(), el = document.createElement('div');
+  el.className = 'day bgbox' + (S.sel === 'bg' ? ' sel' : '');
+  Object.assign(el.style, { left: m.x * k + 'px', top: m.y * k + 'px', width: m.w * k + 'px', height: m.h * k + 'px' });
+  ['nw', 'ne', 'sw', 'se'].forEach(c => { const h = document.createElement('div'); h.className = 'h ' + c; h.dataset.c = c; el.appendChild(h); });
+  el.addEventListener('pointerdown', e => startDrag(e, m, e.target.dataset.c || null, false));
+  overlay.appendChild(el);
+}
+function syncBg() {
+  const m = bgBox(); $('bgControls').hidden = !m;
+  if (!m) return;
+  $('bW').value = Math.round(m.w); $('bH').value = Math.round(m.h); $('bX').value = Math.round(m.x); $('bY').value = Math.round(m.y);
 }
 function placeImageBox() {
   const m = S.image; if (!m) return;
@@ -247,13 +269,14 @@ $('fileInput').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f || !pickTarget) return;
   const r = new FileReader(); r.onload = () => { pickTarget(r.result); draw(); save(); }; r.readAsDataURL(f);
 });
-const sel = () => items().find(d => d.id === S.sel) || (S.sel === 'image' ? S.image : null);
+const sel = () => items().find(d => d.id === S.sel) || (S.sel === 'image' ? S.image : null) || (S.sel === 'bg' ? bgBox() : null);
 function select(id) { S.sel = id; refreshPanel(); placeBoxes(); }
 const isHdr = d => d && d.id === 'header';
-const selDay = () => { const d = sel(); return d && !isHdr(d) && d.id !== 'image' ? d : null; };
+const selDay = () => { const d = sel(); return d && !isHdr(d) && d.id !== 'image' && d.id !== 'bg' ? d : null; };
 function syncGeom(d) {
   if (!d) return;
   if (d.id === 'image') return syncImage();
+  if (d.id === 'bg') return syncBg();
   const p = isHdr(d) ? 'h_' : '';
   $(p + 'dW').value = Math.round(d.w); $(p + 'dH').value = Math.round(d.h);
   $(p + 'dX').value = Math.round(d.x); $(p + 'dY').value = Math.round(d.y);
@@ -306,7 +329,7 @@ function refreshPanel() {
   $('stageSize').value = `${S.w}x${S.h}`; $('bgColor').value = S.bgColor; $('bgFit').value = S.bgFit || 'stretch';
   fillFontSelect($('font'), S.font, false); $('fontSize').value = S.size; $('fontColor').value = S.color; fillStyle('', 'def', S);
   fillBox('h_', S.header);
-  syncImage();
+  syncImage(); syncBg();
   const d = selDay();
   $('dayControls').hidden = !d; $('dayHint').hidden = !!d; $('dayName').textContent = d ? d.title : 'none';
   if (d) fillBox('', d);
@@ -314,6 +337,7 @@ function refreshPanel() {
 const on = (id, ev, fn) => $(id).addEventListener(ev, () => { fn(); draw(); save(); });
 on('stageSize', 'change', () => { const [w, h] = $('stageSize').value.split('x').map(Number);
   const kx = w / S.w, ky = h / S.h; items().forEach(d => { d.x *= kx; d.w *= kx; d.y *= ky; d.h *= ky; if (d.det) { d.det.x *= kx; d.det.w *= kx; d.det.y *= ky; d.det.h *= ky; } });
+  if (S.bgRect) { S.bgRect.x *= kx; S.bgRect.w *= kx; S.bgRect.y *= ky; S.bgRect.h *= ky; }
   S.w = w; S.h = h; layout(); });
 on('bgColor', 'input', () => S.bgColor = $('bgColor').value);
 on('bgFit', 'change', () => S.bgFit = $('bgFit').value);
@@ -384,8 +408,8 @@ window.api.onMenu(async action => {
   if (action === 'image-clear') return removeImage();
   if (action === 'header-upload') return uploadDay(S.header);
   if (action === 'header-clear') return clearDay(S.header);
-  if (action === 'bg-upload') return pickImage(v => S.bgImage = v);
-  if (action === 'bg-clear') { S.bgImage = null; draw(); save(); return; }
+  if (action === 'bg-upload') return pickImage(v => setBgImage(v));
+  if (action === 'bg-clear') { setBgImage(null); draw(); save(); return; }
   const d = selDay();
   if (!d) { alert('Click a day on the canvas first.'); return; }
   if (action === 'day-upload') uploadDay(d);
@@ -401,8 +425,13 @@ async function clearDay(d) {
   draw(); save();
 }
 $('cpClose').onclick = () => $('canvasPanel').hidden = true;
-$('cUpload').onclick = () => pickImage(v => S.bgImage = v);
-$('cClear').onclick = () => { S.bgImage = null; draw(); save(); };
+$('cUpload').onclick = () => pickImage(v => setBgImage(v));
+$('cClear').onclick = () => { setBgImage(null); draw(); save(); };
+[['bW', 'w', 10], ['bH', 'h', 10], ['bX', 'x', -99999], ['bY', 'y', -99999]].forEach(([id, key, min]) => $(id).addEventListener('input', () => {
+  const n = parseFloat($(id).value), m = bgBox(); if (!m || isNaN(n)) return;
+  m[key] = Math.max(min, n); draw(); placeBoxes(); save();
+}));
+$('bReset').onclick = () => { const m = bgBox(); if (!m) return; Object.assign(m, { x: 0, y: 0, w: S.w, h: S.h }); syncBg(); draw(); placeBoxes(); save(); };
 $('export').onclick = doExport;
 $('hpClose').onclick = () => $('headerPanel').hidden = true;
 $('tpClose').onclick = () => $('boxPanel').hidden = true;
