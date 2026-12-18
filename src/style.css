@@ -22,7 +22,9 @@ button:hover{background:#4a4a5a}button.primary{background:#7c4dff;border-color:#
 .h.nw{left:-7px;top:-7px;cursor:nwse-resize}.h.ne{right:-7px;top:-7px;cursor:nesw-resize}
 .h.sw{left:-7px;bottom:-7px;cursor:nesw-resize}.h.se{right:-7px;bottom:-7px;cursor:nwse-resize}
 
-#textPanel{position:fixed;top:12px;right:12px;width:310px;max-height:calc(100vh - 24px);overflow-y:auto;padding:12px;background:#2a2a33;border:1px solid #555;border-radius:8px;box-shadow:0 8px 30px #000a;z-index:10}
-#textPanel[hidden]{display:none}
+#boxPanel{position:fixed;top:12px;right:12px;width:310px;max-height:calc(100vh - 24px);overflow-y:auto;padding:12px;background:#2a2a33;border:1px solid #555;border-radius:8px;box-shadow:0 8px 30px #000a;z-index:10}
+#boxPanel[hidden]{display:none}
 .tp-head{display:flex;justify-content:space-between;align-items:center}
 .tp-head button{margin:0;padding:2px 8px}
+
+h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#888;margin:14px 0 4px;border-top:1px solid #4a4a58;padding-top:10px}

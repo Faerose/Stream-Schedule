@@ -90,15 +90,15 @@ function buildMenu() {
       { type: 'separator' },
       { role: 'quit' }
     ] },
-    { label: 'Text Style', submenu: [
-      { label: 'Fonts, Sizes & Colors…', accelerator: 'CmdOrCtrl+T', click: () => send('text-style') }
+    { label: 'Box', submenu: [
+      { label: 'Box Options…', accelerator: 'CmdOrCtrl+B', click: () => send('box') },
+      { type: 'separator' },
+      { label: 'Upload Background for Selected Box…', click: () => send('day-upload') },
+      { label: 'Clear Background of Selected Box', click: () => send('day-clear') }
     ] },
     { label: 'Backgrounds', submenu: [
       { label: 'Upload Canvas Background…', click: () => send('bg-upload') },
-      { label: 'Clear Canvas Background', click: () => send('bg-clear') },
-      { type: 'separator' },
-      { label: 'Upload Background for Selected Day…', click: () => send('day-upload') },
-      { label: 'Clear Background of Selected Day', click: () => send('day-clear') }
+      { label: 'Clear Canvas Background', click: () => send('bg-clear') }
     ] },
     { label: 'Help', submenu: [
       { label: 'Check for Updates…', click: () => checkForUpdates(true) },
