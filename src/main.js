@@ -90,6 +90,12 @@ function buildMenu() {
       { type: 'separator' },
       { role: 'quit' }
     ] },
+    { label: 'Header', submenu: [
+      { label: 'Header Options…', accelerator: 'CmdOrCtrl+H', click: () => send('header') },
+      { type: 'separator' },
+      { label: 'Upload Header Background…', click: () => send('header-upload') },
+      { label: 'Clear Header Background', click: () => send('header-clear') }
+    ] },
     { label: 'Days', submenu: [
       { label: 'Day Options…', accelerator: 'CmdOrCtrl+B', click: () => send('box') },
       { type: 'separator' },

@@ -197,7 +197,7 @@ function bindBox(p, get) {
   $(p + 'dUpload').onclick = () => { const d = get(); if (d) uploadDay(d); };
   $(p + 'dClear').onclick = () => { const d = get(); if (d) clearDay(d); };
 }
-// the header box has its own copy of the box controls in the left panel
+// the header box has its own copy of the box controls in the Header menu panel
 $('headerControls').innerHTML = $('dayControls').innerHTML.replace(/ id="(\w+)"/g, ' id="h_$1"');
 ['sameSize', 'sameTextColor', 'sameColor'].forEach(id => { const e = $('h_' + id); if (e) e.remove(); });
 bindBox('', selDay); bindBox('h_', () => S.header);
@@ -219,8 +219,12 @@ $('sameColor').onclick = () => {
 };
 window.api.onMenu(async action => {
   if (action === 'export') return doExport();
-  if (action === 'box') { $('canvasPanel').hidden = true; $('boxPanel').hidden = !$('boxPanel').hidden; return; }
-  if (action === 'canvas') { $('boxPanel').hidden = true; $('canvasPanel').hidden = !$('canvasPanel').hidden; return; }
+  const togglePanel = id => { ['boxPanel', 'headerPanel', 'canvasPanel'].forEach(p => { if (p !== id) $(p).hidden = true; }); $(id).hidden = !$(id).hidden; };
+  if (action === 'box') return togglePanel('boxPanel');
+  if (action === 'header') return togglePanel('headerPanel');
+  if (action === 'canvas') return togglePanel('canvasPanel');
+  if (action === 'header-upload') return uploadDay(S.header);
+  if (action === 'header-clear') return clearDay(S.header);
   if (action === 'bg-upload') return pickImage(v => S.bgImage = v);
   if (action === 'bg-clear') { S.bgImage = null; draw(); save(); return; }
   const d = selDay();
@@ -241,6 +245,7 @@ $('cpClose').onclick = () => $('canvasPanel').hidden = true;
 $('cUpload').onclick = () => pickImage(v => S.bgImage = v);
 $('cClear').onclick = () => { S.bgImage = null; draw(); save(); };
 $('export').onclick = doExport;
+$('hpClose').onclick = () => $('headerPanel').hidden = true;
 $('tpClose').onclick = () => $('boxPanel').hidden = true;
 async function doExport() {
   draw();
