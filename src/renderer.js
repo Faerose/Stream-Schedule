@@ -216,12 +216,15 @@ function placeImageBox() {
   el.addEventListener('pointerdown', e => startDrag(e, m, e.target.dataset.c || null, false));
   overlay.appendChild(el);
 }
+// Once the header's details box has been placed, moving/resizing the header box leaves the details where they are.
+function keepDetails(d, dx, dy) { if (isHdr(d) && d.det && (dx || dy)) { d.det.x -= dx; d.det.y -= dy; } }
 function startDrag(e, owner, corner, isDet) {
   e.preventDefault(); if (S.sel !== owner.id) select(owner.id);
   const d = isDet ? ownDet(owner) : owner;
   const k = scale(), sx = e.clientX, sy = e.clientY, o = { x: d.x, y: d.y, w: d.w, h: d.h }, MIN = isDet ? 20 : 60;
   const move = ev => {
     const dx = (ev.clientX - sx) / k, dy = (ev.clientY - sy) / k;
+    const px = d.x, py = d.y;
     if (!corner) { d.x = o.x + dx; d.y = o.y + dy; }
     else {
       if (corner.includes('e')) d.w = Math.max(MIN, o.w + dx);
@@ -229,6 +232,7 @@ function startDrag(e, owner, corner, isDet) {
       if (corner.includes('w')) { const w = Math.max(MIN, o.w - dx); d.x = o.x + o.w - w; d.w = w; }
       if (corner.includes('n')) { const h = Math.max(MIN, o.h - dy); d.y = o.y + o.h - h; d.h = h; }
     }
+    if (!isDet) keepDetails(d, d.x - px, d.y - py);
     draw(); placeBoxes(); syncGeom(owner);
   };
   const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); save(); };
@@ -366,7 +370,7 @@ function bindBox(p, get) {
   o('dOpacity', 'input', d => d.opacity = +v('dOpacity'));
   [['dW', 'w', 60], ['dH', 'h', 60], ['dX', 'x', -99999], ['dY', 'y', -99999]].forEach(([id, key, min]) => $(p + id).addEventListener('input', () => {
     const d = get(), n = parseFloat(v(id)); if (!d || isNaN(n)) return;
-    d[key] = Math.max(min, n); draw(); placeBoxes(); save();
+    const ox = d.x, oy = d.y; d[key] = Math.max(min, n); keepDetails(d, d.x - ox, d.y - oy); draw(); placeBoxes(); syncGeom(d); save();
   }));
   [['tW', 'w', 20], ['tH', 'h', 20], ['tX', 'x', -99999], ['tY', 'y', -99999]].forEach(([id, key, min]) => $(p + id).addEventListener('input', () => {
     const d = get(), n = parseFloat(v(id)); if (!d || isNaN(n)) return;
