@@ -102,6 +102,12 @@ function buildMenu() {
       { label: 'Upload Background for Selected Day…', click: () => send('day-upload') },
       { label: 'Clear Background of Selected Day', click: () => send('day-clear') }
     ] },
+    { label: 'Image', submenu: [
+      { label: 'Image Options…', accelerator: 'CmdOrCtrl+I', click: () => send('image') },
+      { type: 'separator' },
+      { label: 'Upload Image…', click: () => send('image-upload') },
+      { label: 'Remove Image', click: () => send('image-clear') }
+    ] },
     { label: 'Canvas', submenu: [
       { label: 'Canvas Options…', accelerator: 'CmdOrCtrl+K', click: () => send('canvas') },
       { type: 'separator' },

@@ -6,7 +6,7 @@
 <aside id="panel">
   <h1>Stream Schedule</h1>
   <button id="export" class="primary">Export PNG</button>
-  <p class="hint">Use the <b>Canvas</b> menu (Ctrl+K) for canvas size and background, the <b>Header</b> menu (Ctrl+H) for the header box, and the <b>Days</b> menu (Ctrl+B) for per-day options.</p>
+  <p class="hint">Use the <b>Canvas</b> menu (Ctrl+K) for canvas size and background, the <b>Header</b> menu (Ctrl+H) for the header box, the <b>Days</b> menu (Ctrl+B) for per-day options, and the <b>Image</b> menu (Ctrl+I) for a movable PNG overlay.</p>
 </aside>
 <main id="workspace"><div id="stageWrap"><canvas id="stage"></canvas><div id="overlay"></div></div></main>
 <div id="boxPanel" class="fpanel" hidden>
@@ -75,6 +75,18 @@
     <label>Image fit <select id="bgFit"><option value="stretch">Fit to space (stretch)</option><option value="cover">Fill (crop edges)</option><option value="contain">Keep proportions (letterbox)</option></select></label>
   
   <div class="row"><button id="cUpload">Upload background…</button><button id="cClear">Clear background</button></div>
+</div>
+<div id="imagePanel" class="fpanel" hidden>
+  <div class="tp-head"><strong>Image</strong><button id="ipClose" title="Close">✕</button></div>
+  <p class="hint" id="imgHint">No image yet. Upload a PNG to place it on the canvas. It stays hidden until you do.</p>
+  <div id="imgControls" hidden>
+    <label>Width (px) <input type="number" id="iW" min="10"></label>
+    <label>Height (px) <input type="number" id="iH" min="10"></label>
+    <label>X position <input type="number" id="iX"></label>
+    <label>Y position <input type="number" id="iY"></label>
+    <p class="hint">Or click the image on the canvas: drag to move, drag the corner handles to resize.</p>
+  </div>
+  <div class="row"><button id="iUpload">Upload PNG…</button><button id="iClear">Remove image</button></div>
 </div>
 <input type="file" id="fileInput" accept="image/*" hidden>
 <script src="renderer.js"></script>
