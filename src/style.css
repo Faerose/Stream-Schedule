@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 body{margin:0;display:flex;height:100vh;font:14px Segoe UI,system-ui,sans-serif;background:#1e1e24;color:#eee}
-#panel{width:300px;overflow-y:auto;padding:14px;background:#2a2a33;border-right:1px solid #111}
+#panel{width:360px;overflow-y:auto;padding:14px;background:#2a2a33;border-right:1px solid #111}
 h1{font-size:18px;margin:0 0 10px}h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#aaa;margin:16px 0 6px}
 #panel section{padding:14px 0;border-top:1px solid #4a4a58}
 #panel section:first-of-type{margin-top:14px}
@@ -22,7 +22,7 @@ button:hover{background:#4a4a5a}button.primary{background:#7c4dff;border-color:#
 .h.nw{left:-7px;top:-7px;cursor:nwse-resize}.h.ne{right:-7px;top:-7px;cursor:nesw-resize}
 .h.sw{left:-7px;bottom:-7px;cursor:nesw-resize}.h.se{right:-7px;bottom:-7px;cursor:nwse-resize}
 
-.fpanel{position:fixed;top:12px;right:12px;width:310px;max-height:calc(100vh - 24px);overflow-y:auto;padding:12px;background:#2a2a33;border:1px solid #555;border-radius:8px;box-shadow:0 8px 30px #000a;z-index:10}
+.fpanel{margin-top:12px;padding:12px;background:#23232b;border:1px solid #555;border-radius:8px}
 .fpanel[hidden]{display:none}
 .tp-head{display:flex;justify-content:space-between;align-items:center}
 .tp-head button{margin:0;padding:2px 8px}

@@ -7,8 +7,6 @@
   <h1>Stream Schedule</h1>
   <button id="export" class="primary">Export PNG</button>
   <p class="hint">Use the <b>Canvas</b> menu (Ctrl+K) for canvas size and background, the <b>Header</b> menu (Ctrl+H) for the header box, the <b>Days</b> menu (Ctrl+B) for per-day options, and the <b>Image</b> menu (Ctrl+I) for a movable PNG overlay.</p>
-</aside>
-<main id="workspace"><div id="stageWrap"><canvas id="stage"></canvas><div id="overlay"></div></div></main>
 <div id="boxPanel" class="fpanel" hidden>
   <div class="tp-head"><strong>Days</strong><button id="tpClose" title="Close">✕</button></div>
   <h2>Default text (all days)</h2>
@@ -92,6 +90,8 @@
   </div>
   <div class="row"><button id="iUpload">Upload PNG…</button><button id="iClear">Remove image</button></div>
 </div>
+</aside>
+<main id="workspace"><div id="stageWrap"><canvas id="stage"></canvas><div id="overlay"></div></div></main>
 <input type="file" id="fileInput" accept="image/*" hidden>
 <script src="renderer.js"></script>
 </body></html>
