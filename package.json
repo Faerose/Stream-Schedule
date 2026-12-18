@@ -1,7 +1,7 @@
 {
   "name": "stream-schedule",
   "productName": "Stream Schedule",
-  "version": "1.0.22",
+  "version": "1.0.23",
   "description": "Design a weekly stream schedule graphic and export it to PNG.",
   "main": "src/main.js",
   "author": "Fae",
