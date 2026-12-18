@@ -136,24 +136,31 @@ $('fileInput').addEventListener('change', e => {
 });
 const sel = () => items().find(d => d.id === S.sel);
 function select(id) { S.sel = id; refreshPanel(); placeBoxes(); }
+const isHdr = d => d && d.id === 'header';
+const selDay = () => { const d = sel(); return d && !isHdr(d) ? d : null; };
 function syncGeom(d) {
   if (!d) return;
-  $('dW').value = Math.round(d.w); $('dH').value = Math.round(d.h);
-  $('dX').value = Math.round(d.x); $('dY').value = Math.round(d.y);
+  const p = isHdr(d) ? 'h_' : '';
+  $(p + 'dW').value = Math.round(d.w); $(p + 'dH').value = Math.round(d.h);
+  $(p + 'dX').value = Math.round(d.x); $(p + 'dY').value = Math.round(d.y);
+}
+function fillBox(p, d) {
+  $(p + 'dTitle').value = d.title; $(p + 'dText').value = d.text;
+  fillFontSelect($(p + 'dFont'), d.font, true); fillFontSelect($(p + 'tFont'), d.tFont, true);
+  $(p + 'tSize').value = d.tSize || ''; $(p + 'tColor').value = d.tColor || d.color || S.color;
+  $(p + 'dSize').value = d.size || ''; $(p + 'dColor').value = d.color || S.color;
+  syncGeom(d);
+  $(p + 'dBorderColor').value = d.borderColor || '#ffffff'; $(p + 'dBorderW').value = d.borderW || 0; $(p + 'dBorderOp').value = d.borderOp ?? 1;
+  $(p + 'dFit').value = d.bgFit || 'stretch';
+  $(p + 'dBox').value = d.boxColor; $(p + 'dOpacity').value = d.opacity;
 }
 function refreshPanel() {
   $('stageSize').value = `${S.w}x${S.h}`; $('bgColor').value = S.bgColor; $('bgFit').value = S.bgFit || 'stretch';
   fillFontSelect($('font'), S.font, false); $('fontSize').value = S.size; $('fontColor').value = S.color;
-  const d = sel();
+  fillBox('h_', S.header);
+  const d = selDay();
   $('dayControls').hidden = !d; $('dayHint').hidden = !!d; $('dayName').textContent = d ? d.title : 'none';
-  if (!d) return;
-  $('dTitle').value = d.title; $('dText').value = d.text; fillFontSelect($('dFont'), d.font, true); fillFontSelect($('tFont'), d.tFont, true);
-  $('tSize').value = d.tSize || ''; $('tColor').value = d.tColor || d.color || S.color;
-  $('dSize').value = d.size || ''; $('dColor').value = d.color || S.color;
-  syncGeom(d);
-  $('dBorderColor').value = d.borderColor || '#ffffff'; $('dBorderW').value = d.borderW || 0; $('dBorderOp').value = d.borderOp ?? 1;
-  $('dFit').value = d.bgFit || 'stretch';
-  $('dBox').value = d.boxColor; $('dOpacity').value = d.opacity;
+  if (d) fillBox('', d);
 }
 const on = (id, ev, fn) => $(id).addEventListener(ev, () => { fn(); draw(); save(); });
 on('stageSize', 'change', () => { const [w, h] = $('stageSize').value.split('x').map(Number);
@@ -161,54 +168,63 @@ on('stageSize', 'change', () => { const [w, h] = $('stageSize').value.split('x')
   S.w = w; S.h = h; layout(); });
 on('bgColor', 'input', () => S.bgColor = $('bgColor').value);
 on('bgFit', 'change', () => S.bgFit = $('bgFit').value);
-on('dFit', 'change', () => sel().bgFit = $('dFit').value);
 on('font', 'change', () => S.font = $('font').value || 'Segoe UI');
 on('fontSize', 'input', () => S.size = +$('fontSize').value || 40);
 on('fontColor', 'input', () => S.color = $('fontColor').value);
 $('applyAll').onclick = () => { S.days.forEach(d => d.font = d.size = d.color = null); S.header.font = S.header.color = null; refreshPanel(); draw(); save(); };
-on('dTitle', 'input', () => { sel().title = $('dTitle').value; $('dayName').textContent = sel().title; });
-on('dText', 'input', () => sel().text = $('dText').value);
-on('dBorderColor', 'input', () => sel().borderColor = $('dBorderColor').value);
-on('dBorderW', 'input', () => sel().borderW = Math.max(0, +$('dBorderW').value || 0));
-on('dBorderOp', 'input', () => sel().borderOp = +$('dBorderOp').value);
-on('tFont', 'change', () => sel().tFont = $('tFont').value || null);
-on('tSize', 'input', () => sel().tSize = +$('tSize').value || null);
-on('tColor', 'input', () => sel().tColor = $('tColor').value);
-on('dFont', 'change', () => sel().font = $('dFont').value || null);
-on('dSize', 'input', () => sel().size = +$('dSize').value || null);
-on('dColor', 'input', () => sel().color = $('dColor').value);
-on('dBox', 'input', () => sel().boxColor = $('dBox').value);
-on('dOpacity', 'input', () => sel().opacity = +$('dOpacity').value);
-const geom = (id, key, min) => $(id).addEventListener('input', () => {
-  const v = parseFloat($(id).value); if (!sel() || isNaN(v)) return;
-  sel()[key] = Math.max(min, v); draw(); placeBoxes(); save();
-});
-geom('dW', 'w', 60); geom('dH', 'h', 60); geom('dX', 'x', -99999); geom('dY', 'y', -99999);
+function bindBox(p, get) {
+  const o = (id, ev, fn) => $(p + id).addEventListener(ev, () => { const d = get(); if (!d) return; fn(d); draw(); save(); });
+  const v = id => $(p + id).value;
+  o('dTitle', 'input', d => { d.title = v('dTitle'); if (!p) $('dayName').textContent = d.title; });
+  o('dText', 'input', d => d.text = v('dText'));
+  o('dFit', 'change', d => d.bgFit = v('dFit'));
+  o('dBorderColor', 'input', d => d.borderColor = v('dBorderColor'));
+  o('dBorderW', 'input', d => d.borderW = Math.max(0, +v('dBorderW') || 0));
+  o('dBorderOp', 'input', d => d.borderOp = +v('dBorderOp'));
+  o('tFont', 'change', d => d.tFont = v('tFont') || null);
+  o('tSize', 'input', d => d.tSize = +v('tSize') || null);
+  o('tColor', 'input', d => d.tColor = v('tColor'));
+  o('dFont', 'change', d => d.font = v('dFont') || null);
+  o('dSize', 'input', d => d.size = +v('dSize') || null);
+  o('dColor', 'input', d => d.color = v('dColor'));
+  o('dBox', 'input', d => d.boxColor = v('dBox'));
+  o('dOpacity', 'input', d => d.opacity = +v('dOpacity'));
+  [['dW', 'w', 60], ['dH', 'h', 60], ['dX', 'x', -99999], ['dY', 'y', -99999]].forEach(([id, key, min]) => $(p + id).addEventListener('input', () => {
+    const d = get(), n = parseFloat(v(id)); if (!d || isNaN(n)) return;
+    d[key] = Math.max(min, n); draw(); placeBoxes(); save();
+  }));
+  $(p + 'dReset').onclick = () => { const d = get(); if (!d) return; d.font = d.size = d.color = d.tFont = d.tSize = d.tColor = null; refreshPanel(); draw(); save(); };
+  $(p + 'dUpload').onclick = () => { const d = get(); if (d) uploadDay(d); };
+  $(p + 'dClear').onclick = () => { const d = get(); if (d) clearDay(d); };
+}
+// the header box has its own copy of the box controls in the left panel
+$('headerControls').innerHTML = $('dayControls').innerHTML.replace(/ id="(\w+)"/g, ' id="h_$1"');
+['sameSize', 'sameTextColor', 'sameColor'].forEach(id => { const e = $('h_' + id); if (e) e.remove(); });
+bindBox('', selDay); bindBox('h_', () => S.header);
 $('sameSize').onclick = () => {
-  const d = sel(); if (!d) return;
+  const d = selDay(); if (!d) return;
   S.days.forEach(o => { o.w = d.w; o.h = d.h; });
   draw(); placeBoxes(); save();
 };
 $('sameTextColor').onclick = () => {
-  const d = sel(); if (!d) return;
+  const d = selDay(); if (!d) return;
   const title = d.color || S.color, details = d.tColor || title;
   S.days.forEach(o => { o.color = title; o.tColor = details; });
   draw(); save();
 };
 $('sameColor').onclick = () => {
-  const d = sel(); if (!d) return;
+  const d = selDay(); if (!d) return;
   S.days.forEach(o => { o.boxColor = d.boxColor; o.opacity = d.opacity; o.borderColor = d.borderColor; o.borderW = d.borderW; o.borderOp = d.borderOp; });
   draw(); save();
 };
-$('dReset').onclick = () => { const d = sel(); d.font = d.size = d.color = d.tFont = d.tSize = d.tColor = null; refreshPanel(); draw(); save(); };
 window.api.onMenu(async action => {
   if (action === 'export') return doExport();
   if (action === 'box') { $('canvasPanel').hidden = true; $('boxPanel').hidden = !$('boxPanel').hidden; return; }
   if (action === 'canvas') { $('boxPanel').hidden = true; $('canvasPanel').hidden = !$('canvasPanel').hidden; return; }
   if (action === 'bg-upload') return pickImage(v => S.bgImage = v);
   if (action === 'bg-clear') { S.bgImage = null; draw(); save(); return; }
-  const d = sel();
-  if (!d) { alert('Click a day (or the header) on the canvas first.'); return; }
+  const d = selDay();
+  if (!d) { alert('Click a day on the canvas first.'); return; }
   if (action === 'day-upload') uploadDay(d);
   if (action === 'day-clear') clearDay(d);
 });
@@ -224,8 +240,6 @@ async function clearDay(d) {
 $('cpClose').onclick = () => $('canvasPanel').hidden = true;
 $('cUpload').onclick = () => pickImage(v => S.bgImage = v);
 $('cClear').onclick = () => { S.bgImage = null; draw(); save(); };
-$('dUpload').onclick = () => { const d = sel(); if (d) uploadDay(d); };
-$('dClear').onclick = () => { const d = sel(); if (d) clearDay(d); };
 $('export').onclick = doExport;
 $('tpClose').onclick = () => $('boxPanel').hidden = true;
 async function doExport() {
@@ -247,7 +261,8 @@ function fillFontSelect(sel, current, withDefault) {
 }
 function refreshFonts() {
   fillFontSelect($('font'), S.font, false);
-  const d = sel(); fillFontSelect($('dFont'), d && d.font, true); fillFontSelect($('tFont'), d && d.tFont, true);
+  const d = selDay(); fillFontSelect($('dFont'), d && d.font, true); fillFontSelect($('tFont'), d && d.tFont, true);
+  fillFontSelect($('h_dFont'), S.header.font, true); fillFontSelect($('h_tFont'), S.header.tFont, true);
 }
 (async () => {
   let names = [], err = null;
