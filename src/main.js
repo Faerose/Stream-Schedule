@@ -96,7 +96,9 @@ function buildMenu() {
       { label: 'Upload Background for Selected Day…', click: () => send('day-upload') },
       { label: 'Clear Background of Selected Day', click: () => send('day-clear') }
     ] },
-    { label: 'Backgrounds', submenu: [
+    { label: 'Canvas', submenu: [
+      { label: 'Canvas Options…', accelerator: 'CmdOrCtrl+K', click: () => send('canvas') },
+      { type: 'separator' },
       { label: 'Upload Canvas Background…', click: () => send('bg-upload') },
       { label: 'Clear Canvas Background', click: () => send('bg-clear') }
     ] },

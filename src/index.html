@@ -7,22 +7,11 @@
   <h1>Stream Schedule</h1>
   <button id="export" class="primary">Export PNG</button>
 
-  <section><h2>Canvas</h2>
-    <label>Size
-      <select id="stageSize">
-        <option value="1920x1080">1920 × 1080 (landscape)</option>
-        <option value="1080x1080">1080 × 1080 (square)</option>
-        <option value="1080x1350">1080 × 1350 (portrait)</option>
-        <option value="1080x1920">1080 × 1920 (story)</option>
-      </select></label>
-    <label>Background color <input type="color" id="bgColor"></label>
-    <label>Image fit <select id="bgFit"><option value="stretch">Fit to space (stretch)</option><option value="cover">Fill (crop edges)</option><option value="contain">Keep proportions (letterbox)</option></select></label>
-  </section>
 
-  <p class="hint">Open the <b>Days</b> menu (Ctrl+B) for all per-day options: fonts, sizes, colors, backgrounds and sizing.</p>
+  <p class="hint">Use the <b>Canvas</b> menu (Ctrl+K) for canvas size and background, and the <b>Days</b> menu (Ctrl+B) for all per-day options.</p>
 </aside>
 <main id="workspace"><div id="stageWrap"><canvas id="stage"></canvas><div id="overlay"></div></div></main>
-<div id="boxPanel" hidden>
+<div id="boxPanel" class="fpanel" hidden>
   <div class="tp-head"><strong>Days</strong><button id="tpClose" title="Close">✕</button></div>
   <h2>Default text (all days)</h2>
   <label>Font <select id="font"></select></label>
@@ -61,6 +50,20 @@
     <div class="row"><button id="dUpload">Upload…</button><button id="dClear">Clear</button></div>
   </div>
   <p class="hint" id="dayHint">Click a day or the header on the canvas. Drag to move, drag the corner handles to resize.</p>
+</div>
+<div id="canvasPanel" class="fpanel" hidden>
+  <div class="tp-head"><strong>Canvas</strong><button id="cpClose" title="Close">✕</button></div>  
+    <label>Size
+      <select id="stageSize">
+        <option value="1920x1080">1920 × 1080 (landscape)</option>
+        <option value="1080x1080">1080 × 1080 (square)</option>
+        <option value="1080x1350">1080 × 1350 (portrait)</option>
+        <option value="1080x1920">1080 × 1920 (story)</option>
+      </select></label>
+    <label>Background color <input type="color" id="bgColor"></label>
+    <label>Image fit <select id="bgFit"><option value="stretch">Fit to space (stretch)</option><option value="cover">Fill (crop edges)</option><option value="contain">Keep proportions (letterbox)</option></select></label>
+  
+  <div class="row"><button id="cUpload">Upload background…</button><button id="cClear">Clear background</button></div>
 </div>
 <input type="file" id="fileInput" accept="image/*" hidden>
 <script src="renderer.js"></script>

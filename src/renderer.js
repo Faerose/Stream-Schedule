@@ -203,7 +203,8 @@ $('sameColor').onclick = () => {
 $('dReset').onclick = () => { const d = sel(); d.font = d.size = d.color = d.tFont = d.tSize = d.tColor = null; refreshPanel(); draw(); save(); };
 window.api.onMenu(async action => {
   if (action === 'export') return doExport();
-  if (action === 'box') { $('boxPanel').hidden = !$('boxPanel').hidden; return; }
+  if (action === 'box') { $('canvasPanel').hidden = true; $('boxPanel').hidden = !$('boxPanel').hidden; return; }
+  if (action === 'canvas') { $('boxPanel').hidden = true; $('canvasPanel').hidden = !$('canvasPanel').hidden; return; }
   if (action === 'bg-upload') return pickImage(v => S.bgImage = v);
   if (action === 'bg-clear') { S.bgImage = null; draw(); save(); return; }
   const d = sel();
@@ -220,6 +221,9 @@ async function clearDay(d) {
   if (choice === 'all') S.days.forEach(o => o.bgImage = null); else d.bgImage = null;
   draw(); save();
 }
+$('cpClose').onclick = () => $('canvasPanel').hidden = true;
+$('cUpload').onclick = () => pickImage(v => S.bgImage = v);
+$('cClear').onclick = () => { S.bgImage = null; draw(); save(); };
 $('dUpload').onclick = () => { const d = sel(); if (d) uploadDay(d); };
 $('dClear').onclick = () => { const d = sel(); if (d) clearDay(d); };
 $('export').onclick = doExport;
